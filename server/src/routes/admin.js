@@ -9,7 +9,10 @@ import { hashPassword, verifyPassword, signAdminToken, requireAdmin } from '../a
 import { getAdminPayPalConfig, getPayPalConfig, testPayPalConnection } from '../paypal.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const uploadsDir = path.resolve(__dirname, '../../uploads');
+const defaultUploadsDir = path.resolve(__dirname, '../../uploads');
+const uploadsDir = process.env.UPLOADS_DIR
+  ? path.resolve(process.env.UPLOADS_DIR)
+  : defaultUploadsDir;
 fs.mkdirSync(uploadsDir, { recursive: true });
 
 const storage = multer.diskStorage({
@@ -740,12 +743,18 @@ adminRouter.delete('/subscribers/:id', (req, res) => {
 adminRouter.get('/media', (_req, res) => {
   const dbMedia = toPlainList(db.prepare('SELECT * FROM media ORDER BY created_at DESC, id DESC').all());
   // Also include seed images so admins can pick them easily
-  const seedDir = path.join(uploadsDir, 'seed');
+  const seedDir = path.join(defaultUploadsDir, 'seed');
   let seedItems = [];
   if (fs.existsSync(seedDir)) {
-    seedItems = fs
-      .readdirSync(seedDir)
-      .filter((f) => /\.(png|jpg|jpeg|webp|svg)$/i.test(f))
+    const allSeedFiles = fs.readdirSync(seedDir);
+    const seedFileSet = new Set(allSeedFiles);
+    seedItems = allSeedFiles
+      .filter((f) => {
+        if (!/\.(png|jpg|jpeg|webp|svg)$/i.test(f)) return false;
+        // Hide auto-generated .webp sibling when original .png exists
+        if (/\.webp$/i.test(f) && seedFileSet.has(f.replace(/\.webp$/i, '.png'))) return false;
+        return true;
+      })
       .map((f) => ({
         id: `seed-${f}`,
         filename: f,

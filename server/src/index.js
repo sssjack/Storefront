@@ -19,9 +19,41 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
 // Static uploaded assets (seed artwork + user uploads)
-const uploadsDir = path.resolve(__dirname, '../uploads');
+const defaultUploadsDir = path.resolve(__dirname, '../uploads');
+const uploadsDir = process.env.UPLOADS_DIR
+  ? path.resolve(process.env.UPLOADS_DIR)
+  : defaultUploadsDir;
 fs.mkdirSync(uploadsDir, { recursive: true });
-app.use('/uploads', express.static(uploadsDir));
+
+// Transparently serve pre-compressed .webp when supported by the browser
+app.use('/uploads', (req, res, next) => {
+  if (
+    (req.method === 'GET' || req.method === 'HEAD') &&
+    /\.(png|jpe?g)$/i.test(req.path) &&
+    String(req.headers.accept || '').includes('image/webp')
+  ) {
+    const relPath = req.path.replace(/^\/+/, '');
+    const webpRel = relPath.replace(/\.(png|jpe?g)$/i, '.webp');
+    const candidates = [
+      path.join(uploadsDir, webpRel),
+      path.join(defaultUploadsDir, webpRel),
+    ];
+    for (const candidate of candidates) {
+      if (fs.existsSync(candidate)) {
+        res.setHeader('Vary', 'Accept');
+        res.setHeader('Cache-Control', 'public, max-age=2592000');
+        res.type('image/webp');
+        return res.sendFile(candidate);
+      }
+    }
+  }
+  next();
+});
+
+app.use('/uploads', express.static(uploadsDir, { maxAge: '30d' }));
+if (uploadsDir !== defaultUploadsDir) {
+  app.use('/uploads/seed', express.static(path.join(defaultUploadsDir, 'seed'), { maxAge: '30d' }));
+}
 
 // Health check
 app.get('/api/health', (_req, res) => {
@@ -37,9 +69,14 @@ app.use('/api/admin', adminRouter);
 // Serve built frontend in production if client/dist exists
 const clientDist = path.resolve(__dirname, '../../client/dist');
 if (fs.existsSync(clientDist)) {
-  app.use(express.static(clientDist));
+  app.use(
+    '/assets',
+    express.static(path.join(clientDist, 'assets'), { maxAge: '1y', immutable: true })
+  );
+  app.use(express.static(clientDist, { maxAge: '1h' }));
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) return next();
+    res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(path.join(clientDist, 'index.html'));
   });
 }

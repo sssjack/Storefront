@@ -95,6 +95,9 @@ function HeroSliderBlock({ props }: { props: Record<string, any> }) {
               key={s.id || idx}
               src={s.imageUrl || '/uploads/seed/hero-flag.png'}
               alt={s.title}
+              loading={idx === 0 ? 'eager' : 'lazy'}
+              decoding="async"
+              fetchPriority={idx === 0 ? 'high' : 'low'}
               className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ${
                 idx === activeIdx
                   ? 'opacity-100 scale-100'
