@@ -55,6 +55,14 @@ if (uploadsDir !== defaultUploadsDir) {
   app.use('/uploads/seed', express.static(path.join(defaultUploadsDir, 'seed'), { maxAge: '30d' }));
 }
 
+// Prevent reverse-proxy (SiteGround NGINX Dynamic Cache) & browser caching on dynamic API endpoints
+app.use('/api', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
+});
+
 // Health check
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'stampsbox-storefront-api', time: new Date().toISOString() });

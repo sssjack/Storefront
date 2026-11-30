@@ -131,3 +131,4 @@ SiteGround 每次重新部署都会重建应用代码目录，**放在代码目�
 1. 先访问 `https://autotranspro.com/api/health`，确认后端进程是否存活。
 2. 在 Site Tools → **Node.js → Deployment Options** 查看最近一次构建日志（Build logs）。
 3. 通过 Site Tools → **Devs → SSH Keys Manager** 登录 SSH 查看服务端实时日志与文件目录权限。
+4. **注意动态接口缓存**：SiteGround 的 NGINX 反向代理默认会对没有 `Cache-Control` 头的 `GET` 请求启用 Dynamic Cache（`X-Proxy-Cache: HIT`）。本项目已在 `server/src/index.js` 中对所有 `/api/*` 统一添加了 `Cache-Control: no-store, no-cache, must-revalidate, private`，确保后台装修、商品、分类等修改立即生效。
