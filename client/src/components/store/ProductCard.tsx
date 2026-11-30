@@ -11,7 +11,7 @@ interface ProductCardProps {
 export function ProductCard({ product }: ProductCardProps) {
   const { addToCart, setQuickViewProduct, store } = useStore();
   const currency = store?.currencySymbol || '$';
-  const coverImage = product.images[0] || '/uploads/seed/prod-us-flag-roll.png';
+  const coverImage = product.images[0] || '/images/hero-transmission.jpg';
 
   const defaultVariant = product.variants[0];
   const minPrice =
@@ -49,9 +49,9 @@ export function ProductCard({ product }: ProductCardProps) {
   };
 
   return (
-    <div className="sb-pcard group bg-white border border-[#ededed] rounded-[10px] overflow-hidden flex flex-col">
+    <div className="sb-pcard group bg-[#12161e] border border-white/10 rounded-[10px] overflow-hidden flex flex-col">
       <Link to={`/product/${product.slug}`} className="block relative p-2.5 pb-0">
-        <div className="relative aspect-square bg-[#f5f5f5] rounded-[8px] overflow-hidden">
+        <div className="relative aspect-square bg-[#181d27] rounded-[8px] overflow-hidden border border-white/5">
           <img
             src={coverImage}
             alt={product.title}
@@ -59,13 +59,20 @@ export function ProductCard({ product }: ProductCardProps) {
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
 
+          {/* Sale badge */}
+          {isOnSale && (
+            <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-[4px] bg-[#f5b800] text-[#0b0d10] font-mono-tech text-[10px] font-bold uppercase tracking-wider">
+              SALE
+            </span>
+          )}
+
           {/* Desktop Quick View circular icon */}
           <button
             type="button"
             onClick={handleQuickView}
             title="Quick view"
             aria-label="Quick view"
-            className="sb-quick-view hidden md:flex items-center justify-center absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white text-[#1a1a1a] shadow-sm hover:bg-[#1a1a1a] hover:text-white cursor-pointer"
+            className="sb-quick-view hidden md:flex items-center justify-center absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-[#0b0d10]/85 text-white border border-white/15 shadow-sm hover:bg-[#f5b800] hover:text-[#0b0d10] hover:border-[#f5b800] cursor-pointer"
           >
             <Eye className="w-3.5 h-3.5" />
           </button>
@@ -74,42 +81,44 @@ export function ProductCard({ product }: ProductCardProps) {
           <button
             type="button"
             onClick={handleQuickAdd}
-            className="sb-quick-add hidden md:block absolute inset-x-0 bottom-0 bg-[#1a1a1a] hover:bg-[#f04444] text-white text-[11px] font-semibold uppercase tracking-[0.08em] py-2.5 text-center cursor-pointer"
+            className="sb-quick-add hidden md:block absolute inset-x-0 bottom-0 bg-[#f5b800] hover:bg-[#ffcc29] text-[#0b0d10] font-tech text-[11.5px] font-bold uppercase tracking-[0.1em] py-2.5 text-center cursor-pointer"
           >
-            Quick Add
+            Quick Add +
           </button>
         </div>
       </Link>
 
       <Link
         to={`/product/${product.slug}`}
-        className="px-3 pt-3 pb-4 text-center flex-1 flex flex-col justify-between"
+        className="px-3.5 pt-3 pb-4 text-center flex-1 flex flex-col justify-between"
       >
-        <h3 className="text-[12.5px] md:text-[13px] font-normal leading-[1.4] text-[#1a1a1a] line-clamp-2 min-h-[36px] group-hover:text-[#db1215] transition-colors">
+        <h3 className="text-[13px] md:text-[13.5px] font-medium leading-[1.4] text-[#eef2f6] line-clamp-2 min-h-[38px] group-hover:text-[#f5b800] transition-colors">
           {product.title}
         </h3>
-        <div className="mt-2 text-[14px] font-medium flex items-center justify-center gap-1.5 flex-wrap">
+        <div className="mt-2.5 font-mono-tech text-[14px] font-semibold flex items-center justify-center gap-2 flex-wrap">
           {hasMultiple ? (
             <>
-              <span className="text-[12px] font-normal text-[#888888]">From</span>
-              <span className="text-[#1a1a1a]">
+              <span className="text-[11px] font-normal uppercase tracking-wider text-[#8a94a6]">
+                From
+              </span>
+              <span className="text-[#f5b800]">
                 {currency}
                 {minPrice.toFixed(2)}
               </span>
             </>
           ) : isOnSale ? (
             <>
-              <del className="text-[12.5px] font-normal text-[#aaaaaa]">
+              <del className="text-[12px] font-normal text-[#6b7280]">
                 {currency}
                 {Number(compareAt).toFixed(2)}
               </del>
-              <span className="text-[#f04444]">
+              <span className="text-[#f5b800]">
                 {currency}
                 {minPrice.toFixed(2)}
               </span>
             </>
           ) : (
-            <span className="text-[#1a1a1a]">
+            <span className="text-white">
               {currency}
               {minPrice.toFixed(2)}
             </span>

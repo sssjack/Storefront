@@ -72,11 +72,11 @@ export function ProductDetailPage() {
   if (loading) {
     return (
       <div className="max-w-[1240px] mx-auto px-5 py-12 grid grid-cols-1 md:grid-cols-2 gap-10 animate-pulse">
-        <div className="aspect-square bg-[#f5f5f5] rounded-[10px]" />
+        <div className="aspect-square bg-[#12161e] border border-white/10 rounded-[12px]" />
         <div className="space-y-4">
-          <div className="h-9 bg-[#f5f5f5] rounded w-3/4" />
-          <div className="h-7 bg-[#f5f5f5] rounded w-1/3" />
-          <div className="h-24 bg-[#f5f5f5] rounded" />
+          <div className="h-9 bg-[#12161e] rounded w-3/4" />
+          <div className="h-7 bg-[#12161e] rounded w-1/3" />
+          <div className="h-24 bg-[#12161e] rounded" />
         </div>
       </div>
     );
@@ -85,22 +85,22 @@ export function ProductDetailPage() {
   if (!product) {
     return (
       <div className="max-w-xl mx-auto px-5 py-24 text-center">
-        <h1 className="text-2xl font-semibold">Product Not Found</h1>
-        <p className="text-[#666] mt-2 text-sm">
-          This stamp may have been archived or removed from the catalog.
+        <h1 className="font-display text-3xl font-bold uppercase text-white">Product Not Found</h1>
+        <p className="text-[#98a2b3] mt-2 text-sm">
+          This part may have been archived or removed from our catalog.
         </p>
         <Link
           to="/shop"
-          className="inline-block mt-6 px-6 py-2.5 bg-[#1a1a1a] text-white rounded-[6px] text-sm font-semibold"
+          className="inline-block mt-6 px-7 py-2.5 bg-[#f5b800] text-[#0b0d10] rounded-full font-tech text-sm font-bold uppercase tracking-wider"
         >
-          Return to Shop
+          Return to Catalog
         </Link>
       </div>
     );
   }
 
   const currency = store?.currencySymbol || '$';
-  const images = product.images.length ? product.images : ['/uploads/seed/prod-us-flag-roll.png'];
+  const images = product.images.length ? product.images : ['/images/hero-transmission.jpg'];
   const variants = product.variants || [];
   const activeVariant = variants[selectedVariantIdx] || variants[0];
   const price = activeVariant ? Number(activeVariant.price) : Number(product.basePrice);
@@ -141,13 +141,13 @@ export function ProductDetailPage() {
         method: 'POST',
         body: JSON.stringify({
           ...askForm,
-          subject: `Question about ${product.title}`,
+          subject: `Technical Inquiry: ${product.title}`,
           productId: product.id,
         }),
       });
       setAskOpen(false);
       setAskForm({ name: '', email: '', message: '' });
-      showToast('Your question has been sent to our support team!');
+      showToast('Your inquiry has been sent to our engineering team!');
     } catch (err: any) {
       showToast(err.message || 'Failed to send');
     } finally {
@@ -156,22 +156,25 @@ export function ProductDetailPage() {
   };
 
   return (
-    <div className="max-w-[1240px] mx-auto px-4 md:px-6 pt-6 pb-14">
+    <div className="max-w-[1240px] mx-auto px-4 md:px-6 pt-7 pb-16">
       {/* Breadcrumb */}
-      <nav className="text-[12.5px] text-[#888] mb-6 flex items-center flex-wrap gap-1.5">
-        <Link to="/" className="hover:text-[#1a1a1a]">
+      <nav className="font-mono-tech text-[12px] text-[#64748b] uppercase tracking-wider mb-6 flex items-center flex-wrap gap-1.5">
+        <Link to="/" className="hover:text-[#f5b800] transition-colors">
           Home
         </Link>
         <span>/</span>
         {product.categorySlug && (
           <>
-            <Link to={`/collections/${product.categorySlug}`} className="hover:text-[#1a1a1a]">
+            <Link
+              to={`/collections/${product.categorySlug}`}
+              className="hover:text-[#f5b800] transition-colors"
+            >
               {product.categoryName}
             </Link>
             <span>/</span>
           </>
         )}
-        <span className="text-[#1a1a1a]">{product.title}</span>
+        <span className="text-[#cbd5e1]">{product.title}</span>
       </nav>
 
       {/* 2-Column Main Buy Box */}
@@ -185,8 +188,10 @@ export function ProductDetailPage() {
                   key={idx}
                   type="button"
                   onClick={() => setActiveImageIdx(idx)}
-                  className={`w-[68px] h-[68px] rounded-[6px] overflow-hidden bg-[#f5f5f5] border shrink-0 cursor-pointer ${
-                    idx === activeImageIdx ? 'border-[#1a1a1a] ring-1 ring-[#1a1a1a]' : 'border-[#e5e5e5]'
+                  className={`w-[68px] h-[68px] rounded-[8px] overflow-hidden bg-[#181d27] border shrink-0 cursor-pointer ${
+                    idx === activeImageIdx
+                      ? 'border-[#f5b800] ring-1 ring-[#f5b800]'
+                      : 'border-white/12 hover:border-white/30'
                   }`}
                 >
                   <img src={img} alt="" className="w-full h-full object-cover" />
@@ -195,7 +200,7 @@ export function ProductDetailPage() {
             </div>
           )}
 
-          <div className="relative flex-1 aspect-square bg-[#f3f3f3] rounded-[8px] overflow-hidden border border-[#ececec]">
+          <div className="relative flex-1 aspect-square bg-[#12161e] rounded-[12px] overflow-hidden border border-white/10">
             <img
               src={images[activeImageIdx % images.length]}
               alt={product.title}
@@ -206,14 +211,14 @@ export function ProductDetailPage() {
                 <button
                   type="button"
                   onClick={() => setActiveImageIdx((i) => (i - 1 + images.length) % images.length)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center cursor-pointer"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#0b0d10]/75 border border-white/15 hover:border-[#f5b800] hover:text-[#f5b800] text-white flex items-center justify-center cursor-pointer"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveImageIdx((i) => (i + 1) % images.length)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#0b0d10]/75 border border-white/15 hover:border-[#f5b800] hover:text-[#f5b800] text-white flex items-center justify-center cursor-pointer"
                 >
                   <ChevronRight className="w-5 h-5" />
                 </button>
@@ -222,38 +227,38 @@ export function ProductDetailPage() {
           </div>
         </div>
 
-        {/* Right: Product Info & Buy Box (StampsBox Royal Blue Action Pills) */}
+        {/* Right: Product Info & Buy Box */}
         <div>
-          <h1 className="text-[26px] md:text-[34px] font-medium text-[#1a1a1a] leading-tight">
+          <h1 className="font-display text-[32px] md:text-[40px] font-bold uppercase text-white leading-tight tracking-wide">
             {product.title}
           </h1>
 
           {/* Price */}
-          <div className="flex items-baseline gap-3 mt-3">
+          <div className="flex items-baseline gap-3 mt-3 font-mono-tech">
             {compareAt != null && Number(compareAt) > price && (
-              <del className="text-[20px] text-[#aaaaaa] font-normal">
+              <del className="text-[20px] text-[#64748b] font-normal">
                 {currency}
                 {Number(compareAt).toFixed(2)}
               </del>
             )}
-            <span className="text-[28px] font-semibold text-[#db1215]">
+            <span className="text-[30px] font-bold text-[#f5b800]">
               {currency}
               {price.toFixed(2)}
             </span>
           </div>
 
           {product.shortDescription && (
-            <p className="text-[14px] text-[#666] mt-3 leading-relaxed">
+            <p className="text-[14.5px] text-[#98a2b3] mt-3 leading-relaxed">
               {product.shortDescription}
             </p>
           )}
 
-          {/* Variant / Format Pill Swatches */}
+          {/* Variant / Spec Swatches */}
           {variants.length > 0 && (
             <div className="mt-6">
-              <p className="text-[13.5px] font-semibold text-[#1a1a1a] mb-2.5">
-                Choose a Format:{' '}
-                <span className="font-normal text-[#444]">{activeVariant?.name}</span>
+              <p className="text-[13.5px] font-semibold text-white mb-2.5">
+                Specification:{' '}
+                <span className="font-normal text-[#f5b800]">{activeVariant?.name}</span>
               </p>
               <div className="flex flex-wrap gap-2.5">
                 {variants.map((v, idx) => {
@@ -265,8 +270,8 @@ export function ProductDetailPage() {
                       onClick={() => setSelectedVariantIdx(idx)}
                       className={`px-4 py-2 rounded-full text-[13px] font-medium border transition-all cursor-pointer ${
                         active
-                          ? 'bg-[#1a44c2] text-white border-[#1a44c2] shadow-xs'
-                          : 'bg-white text-[#222] border-[#dcdcdc] hover:border-[#1a44c2]'
+                          ? 'bg-[#f5b800] text-[#0b0d10] border-[#f5b800] font-bold'
+                          : 'bg-[#12161e] text-[#cbd5e1] border-white/15 hover:border-[#f5b800]'
                       }`}
                     >
                       {v.name}
@@ -274,11 +279,11 @@ export function ProductDetailPage() {
                   );
                 })}
               </div>
-              <p className="text-[12px] text-[#777] mt-2">
+              <p className="font-mono-tech text-[12px] text-[#98a2b3] mt-2.5">
                 {stock > 0 ? (
-                  <span className="text-emerald-700 font-medium">In stock ({stock} available)</span>
+                  <span className="text-emerald-400 font-medium">In stock ({stock} units)</span>
                 ) : (
-                  <span className="text-[#db1215] font-medium">Out of stock</span>
+                  <span className="text-red-400 font-medium">Out of stock</span>
                 )}
                 {activeVariant?.sku && <span className="ml-3">SKU: {activeVariant.sku}</span>}
               </p>
@@ -287,86 +292,88 @@ export function ProductDetailPage() {
 
           {/* Quantity Stepper */}
           <div className="mt-5">
-            <p className="text-[13.5px] font-semibold text-[#1a1a1a] mb-2">Quantity</p>
-            <div className="inline-flex items-center bg-[#f5f5f5] rounded-full px-2.5 py-1.5">
+            <p className="text-[13.5px] font-semibold text-white mb-2">Quantity</p>
+            <div className="inline-flex items-center bg-[#12161e] border border-white/12 rounded-full px-2.5 py-1.5">
               <button
                 type="button"
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
-                className="w-8 h-8 flex items-center justify-center text-[#222] hover:text-[#db1215] cursor-pointer"
+                className="w-8 h-8 flex items-center justify-center text-[#cbd5e1] hover:text-[#f5b800] cursor-pointer"
               >
                 <Minus className="w-4 h-4" />
               </button>
-              <span className="w-10 text-center text-[14.5px] font-semibold">{qty}</span>
+              <span className="w-10 text-center font-mono-tech text-[14.5px] font-semibold text-white">
+                {qty}
+              </span>
               <button
                 type="button"
                 onClick={() => setQty((q) => Math.min(Math.max(1, stock), q + 1))}
-                className="w-8 h-8 flex items-center justify-center text-[#222] hover:text-[#db1215] cursor-pointer"
+                className="w-8 h-8 flex items-center justify-center text-[#cbd5e1] hover:text-[#f5b800] cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* Stacked Full-Width Royal Blue Pill Buttons */}
-          <div className="mt-5 space-y-3">
+          {/* Stacked Full-Width Pill Buttons */}
+          <div className="mt-6 space-y-3">
             <button
               type="button"
               disabled={stock <= 0}
               onClick={() => handleAddToCart(false)}
-              className="w-full py-3.5 rounded-full bg-[#1a44c2] hover:bg-[#14369e] disabled:bg-neutral-300 text-white text-[14.5px] font-semibold transition-colors cursor-pointer"
+              className="w-full py-3.5 rounded-full bg-[#f5b800] hover:bg-[#ffcc29] disabled:bg-neutral-700 disabled:text-neutral-400 text-[#0b0d10] font-tech text-[14.5px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
             >
-              Add to cart – {currency}
+              Add to Cart – {currency}
               {(price * qty).toFixed(2)}
             </button>
             <button
               type="button"
               disabled={stock <= 0}
               onClick={() => handleAddToCart(true)}
-              className="w-full py-3.5 rounded-full bg-[#17263b] hover:bg-[#1a44c2] disabled:bg-neutral-300 text-white text-[14.5px] font-semibold transition-colors cursor-pointer"
+              className="w-full py-3.5 rounded-full bg-white hover:bg-[#e2e8f0] disabled:bg-neutral-700 text-[#0b0d10] font-tech text-[14.5px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
             >
               Buy Now with PayPal
             </button>
           </div>
 
           {/* Utility Row: Ask a question & Share */}
-          <div className="flex items-center gap-6 mt-5 pt-4 border-t border-[#efefef] text-[13px] font-medium text-[#333]">
+          <div className="flex items-center gap-6 mt-5 pt-4 border-t border-white/10 text-[13px] font-medium text-[#cbd5e1]">
             <button
               type="button"
               onClick={() => setAskOpen(true)}
-              className="inline-flex items-center gap-1.5 hover:text-[#db1215] cursor-pointer"
+              className="inline-flex items-center gap-1.5 hover:text-[#f5b800] cursor-pointer"
             >
-              <HelpCircle className="w-4 h-4" />
-              <span>Ask a question</span>
+              <HelpCircle className="w-4 h-4 text-[#f5b800]" />
+              <span>Ask a technical question</span>
             </button>
             <button
               type="button"
               onClick={handleShare}
-              className="inline-flex items-center gap-1.5 hover:text-[#db1215] cursor-pointer"
+              className="inline-flex items-center gap-1.5 hover:text-[#f5b800] cursor-pointer"
             >
-              <Share2 className="w-4 h-4" />
+              <Share2 className="w-4 h-4 text-[#f5b800]" />
               <span>Share</span>
             </button>
           </div>
 
-          {/* Two Bordered Trust Boxes (Exact StampsBox PDP style) */}
+          {/* Two Bordered Trust Boxes */}
           <div className="mt-5 space-y-3">
-            <div className="border border-[#e5e5e5] rounded-[8px] px-5 py-4 text-center">
-              <Truck className="w-5 h-5 mx-auto text-[#1a1a1a] mb-1.5" />
-              <p className="text-[13px] text-[#333]">
-                Estimate delivery times: <strong>1-5 days (First-Class Mail)</strong>
+            <div className="bg-[#12161e] border border-white/10 rounded-[10px] px-5 py-4 text-center">
+              <Truck className="w-5 h-5 mx-auto text-[#f5b800] mb-1.5" />
+              <p className="text-[13px] text-[#cbd5e1]">
+                Express Worldwide Dispatch: <strong className="text-white">Tracked Priority Shipping</strong>
               </p>
             </div>
-            <div className="border border-[#e5e5e5] rounded-[8px] px-5 py-4 text-center">
-              <RotateCcw className="w-5 h-5 mx-auto text-[#1a1a1a] mb-1.5" />
-              <p className="text-[13px] text-[#333]">
-                Return <strong>30 days</strong> from the purchase date (Must be returned in original condition)
+            <div className="bg-[#12161e] border border-white/10 rounded-[10px] px-5 py-4 text-center">
+              <RotateCcw className="w-5 h-5 mx-auto text-[#f5b800] mb-1.5" />
+              <p className="text-[13px] text-[#cbd5e1]">
+                <strong className="text-white">30-Day Return &amp; Quality Warranty</strong> on all unused OEM-spec parts
               </p>
             </div>
           </div>
 
           {/* Guaranteed Safe Checkout */}
           <div className="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2">
-            <span className="text-[12.5px] font-semibold text-[#333]">
+            <span className="text-[12.5px] font-semibold text-[#98a2b3]">
               Guaranteed Safe Checkout
             </span>
             <PaymentBadges />
@@ -375,48 +382,48 @@ export function ProductDetailPage() {
       </div>
 
       {/* Below the Fold: Description & Return Policies Tabs */}
-      <div className="mt-14 border-t border-[#ebebeb]">
-        <div className="flex items-center gap-8 border-b border-[#ebebeb]">
+      <div className="mt-14 border-t border-white/10">
+        <div className="flex items-center gap-8 border-b border-white/10">
           <button
             type="button"
             onClick={() => setActiveTab('description')}
-            className={`py-4 text-[14.5px] font-semibold border-b-2 transition-colors cursor-pointer ${
+            className={`py-4 font-tech text-[14.5px] font-bold uppercase tracking-wider border-b-2 transition-colors cursor-pointer ${
               activeTab === 'description'
-                ? 'border-[#1a1a1a] text-[#1a1a1a]'
-                : 'border-transparent text-[#888] hover:text-[#1a1a1a]'
+                ? 'border-[#f5b800] text-[#f5b800]'
+                : 'border-transparent text-[#98a2b3] hover:text-white'
             }`}
           >
-            Description
+            Technical Description
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('returns')}
-            className={`py-4 text-[14.5px] font-semibold border-b-2 transition-colors cursor-pointer ${
+            className={`py-4 font-tech text-[14.5px] font-bold uppercase tracking-wider border-b-2 transition-colors cursor-pointer ${
               activeTab === 'returns'
-                ? 'border-[#1a1a1a] text-[#1a1a1a]'
-                : 'border-transparent text-[#888] hover:text-[#1a1a1a]'
+                ? 'border-[#f5b800] text-[#f5b800]'
+                : 'border-transparent text-[#98a2b3] hover:text-white'
             }`}
           >
-            Return Policies
+            Warranty &amp; Returns
           </button>
         </div>
 
-        <div className="py-7 max-w-3xl text-[14.5px] text-[#555] leading-[1.85] space-y-4">
+        <div className="py-7 max-w-3xl text-[14.5px] text-[#cbd5e1] leading-[1.85] space-y-4">
           {activeTab === 'description' ? (
             <>
               {(product.description || product.shortDescription).split('\n\n').map((para, i) => (
                 <p key={i}>{para}</p>
               ))}
               {(product.issuanceInfo || product.originInfo) && (
-                <div className="pt-3 border-t border-[#f0f0f0] text-[13.5px] space-y-1 text-[#333]">
+                <div className="pt-3 border-t border-white/10 text-[13.5px] space-y-1 text-[#cbd5e1]">
                   {product.issuanceInfo && (
                     <p>
-                      <strong>Stamp Issuance:</strong> {product.issuanceInfo}
+                      <strong className="text-white">Specification / Series:</strong> {product.issuanceInfo}
                     </p>
                   )}
                   {product.originInfo && (
                     <p>
-                      <strong>Origin:</strong> {product.originInfo}
+                      <strong className="text-white">Origin:</strong> {product.originInfo}
                     </p>
                   )}
                 </div>
@@ -425,13 +432,14 @@ export function ProductDetailPage() {
           ) : (
             <div className="space-y-3">
               <p>
-                <strong>30-Day Hassle-Free Return Window:</strong> Unopened booklets, panes, and
-                coil rolls in their original condition may be returned within 30 calendar days of
-                delivery for a full refund or replacement.
+                <strong className="text-white">30-Day Hassle-Free Return Window:</strong> Unused
+                transmission parts and assemblies in original packaging may be returned within 30
+                calendar days of delivery for a full refund or replacement.
               </p>
               <p>
-                <strong>Fast Processing:</strong> Refunds are issued back to your original PayPal
-                account or payment method within 2–3 business days after inspection.
+                <strong className="text-white">Fast Processing:</strong> Refunds are issued back to
+                your original PayPal account or payment method within 2–3 business days after
+                inspection.
               </p>
             </div>
           )}
@@ -440,9 +448,9 @@ export function ProductDetailPage() {
 
       {/* Related Products */}
       {related.length > 0 && (
-        <section className="mt-10 pt-10 border-t border-[#ebebeb]">
-          <h2 className="text-[22px] font-medium text-[#1a1a1a] text-center mb-7">
-            Related Products
+        <section className="mt-10 pt-10 border-t border-white/10">
+          <h2 className="font-display text-[28px] font-bold uppercase text-white text-center mb-7">
+            Related Parts
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {related.map((rp) => (
@@ -454,17 +462,17 @@ export function ProductDetailPage() {
 
       {/* Sticky Bottom Add-to-Cart Bar */}
       {showStickyBar && (
-        <div className="hidden md:block fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-[#e5e5e5] shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+        <div className="hidden md:block fixed bottom-0 inset-x-0 z-30 bg-[#11151d]/95 backdrop-blur border-t border-white/10 shadow-[0_-4px_24px_rgba(0,0,0,0.45)]">
           <div className="max-w-[1240px] mx-auto px-6 py-3 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <img
                 src={images[0]}
                 alt=""
-                className="w-11 h-11 rounded-[6px] bg-[#f5f5f5] object-cover border border-[#e5e5e5]"
+                className="w-11 h-11 rounded-[6px] bg-[#181d27] object-cover border border-white/10"
               />
               <div className="min-w-0">
-                <p className="text-[14px] font-medium text-[#1a1a1a] truncate">{product.title}</p>
-                <p className="text-[12.5px] text-[#db1215] font-semibold">
+                <p className="text-[14px] font-medium text-white truncate">{product.title}</p>
+                <p className="font-mono-tech text-[12.5px] text-[#f5b800] font-semibold">
                   {activeVariant?.name} · {currency}
                   {price.toFixed(2)}
                 </p>
@@ -473,9 +481,9 @@ export function ProductDetailPage() {
             <button
               type="button"
               onClick={() => handleAddToCart(false)}
-              className="px-7 py-2.5 rounded-full bg-[#1a44c2] hover:bg-[#14369e] text-white text-[13.5px] font-semibold shrink-0 cursor-pointer"
+              className="px-7 py-2.5 rounded-full bg-[#f5b800] hover:bg-[#ffcc29] text-[#0b0d10] font-tech text-[13px] font-bold uppercase tracking-wider shrink-0 cursor-pointer"
             >
-              Add to cart
+              Add to Cart
             </button>
           </div>
         </div>
@@ -484,19 +492,24 @@ export function ProductDetailPage() {
       {/* Ask a Question Modal */}
       {askOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setAskOpen(false)} />
-          <div className="relative z-10 bg-white rounded-[12px] max-w-md w-full p-6 shadow-2xl">
+          <div
+            className="fixed inset-0 bg-black/75 backdrop-blur-xs"
+            onClick={() => setAskOpen(false)}
+          />
+          <div className="relative z-10 bg-[#12161e] border border-white/12 text-white rounded-[14px] max-w-md w-full p-6 shadow-2xl">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-[17px] font-semibold">Ask a Question</h3>
+              <h3 className="font-tech text-[17px] font-bold uppercase tracking-wider">
+                Technical Inquiry
+              </h3>
               <button
                 type="button"
                 onClick={() => setAskOpen(false)}
-                className="w-8 h-8 rounded-full hover:bg-[#f5f5f5] flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-[12.5px] text-[#666] mb-4">Regarding: {product.title}</p>
+            <p className="text-[12.5px] text-[#98a2b3] mb-4">Regarding: {product.title}</p>
             <form onSubmit={handleAskSubmit} className="space-y-3">
               <input
                 type="text"
@@ -504,7 +517,7 @@ export function ProductDetailPage() {
                 placeholder="Your Name"
                 value={askForm.name}
                 onChange={(e) => setAskForm({ ...askForm, name: e.target.value })}
-                className="w-full border border-[#dcdcdc] rounded-[6px] px-3.5 py-2.5 text-[13.5px] outline-none focus:border-[#17263b]"
+                className="w-full bg-[#0b0d10] border border-white/15 rounded-[8px] px-3.5 py-2.5 text-[13.5px] text-white placeholder:text-[#64748b] outline-none focus:border-[#f5b800]"
               />
               <input
                 type="email"
@@ -512,22 +525,22 @@ export function ProductDetailPage() {
                 placeholder="Your Email"
                 value={askForm.email}
                 onChange={(e) => setAskForm({ ...askForm, email: e.target.value })}
-                className="w-full border border-[#dcdcdc] rounded-[6px] px-3.5 py-2.5 text-[13.5px] outline-none focus:border-[#17263b]"
+                className="w-full bg-[#0b0d10] border border-white/15 rounded-[8px] px-3.5 py-2.5 text-[13.5px] text-white placeholder:text-[#64748b] outline-none focus:border-[#f5b800]"
               />
               <textarea
                 required
                 rows={4}
-                placeholder="How can we help you with this stamp?"
+                placeholder="Ask about OEM compatibility, vehicle fitment, or bulk pricing..."
                 value={askForm.message}
                 onChange={(e) => setAskForm({ ...askForm, message: e.target.value })}
-                className="w-full border border-[#dcdcdc] rounded-[6px] px-3.5 py-2.5 text-[13.5px] outline-none focus:border-[#17263b]"
+                className="w-full bg-[#0b0d10] border border-white/15 rounded-[8px] px-3.5 py-2.5 text-[13.5px] text-white placeholder:text-[#64748b] outline-none focus:border-[#f5b800]"
               />
               <button
                 type="submit"
                 disabled={askSending}
-                className="w-full py-2.5 rounded-[6px] bg-[#1a1a1a] hover:bg-[#f04444] text-white text-[13.5px] font-semibold cursor-pointer"
+                className="w-full py-2.5 rounded-full bg-[#f5b800] hover:bg-[#ffcc29] text-[#0b0d10] font-tech text-[13.5px] font-bold uppercase tracking-wider cursor-pointer"
               >
-                {askSending ? 'Sending...' : 'Send Question'}
+                {askSending ? 'Sending...' : 'Send Inquiry'}
               </button>
             </form>
           </div>

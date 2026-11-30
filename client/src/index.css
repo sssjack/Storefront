@@ -1,45 +1,81 @@
 @import "tailwindcss";
 
 :root {
-  --sb-bg: #ffffff;
-  --sb-surface: #f5f5f5;
-  --sb-ink: #17263b;
-  --sb-text: #1a1a1a;
-  --sb-muted: #666666;
-  --sb-subtle: #888888;
-  --sb-red: #db1215;
-  --sb-accent: #f04444;
-  --sb-blue: #1a44c2;
-  --sb-border: #e8e8e8;
+  --atp-bg: #0b0d10;
+  --atp-surface: #12151c;
+  --atp-elevated: #171b24;
+  --atp-border: rgba(255, 255, 255, 0.09);
+  --atp-text: #f3f5f8;
+  --atp-muted: #98a2b3;
+  --atp-amber: #f5b800;
+  --atp-amber-hover: #ffcc29;
+  --atp-cyan: #38bdf8;
 }
 
 body {
-  font-family: 'Poppins', 'Albert Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  color: var(--sb-text);
-  background-color: var(--sb-bg);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
+.font-display {
+  font-family: 'Barlow Condensed', 'Chakra Petch', sans-serif;
+}
+
+.font-tech {
+  font-family: 'Chakra Petch', 'Inter', sans-serif;
+}
+
+.font-mono-tech {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Backwards-compatible utility classes */
 .font-albert {
-  font-family: 'Albert Sans', 'Poppins', sans-serif;
+  font-family: 'Chakra Petch', 'Inter', sans-serif;
 }
 
 .font-editorial {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: 'Barlow Condensed', 'Chakra Petch', sans-serif;
 }
 
-/* StampsBox signature product card hover */
+/* Subtle CNC blueprint micro-grid texture */
+.atp-tech-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* Metallic radial spotlight behind hero & showcase headers */
+.atp-spotlight {
+  background: radial-gradient(
+    ellipse 60% 50% at 50% 0%,
+    rgba(245, 184, 0, 0.11),
+    rgba(56, 189, 248, 0.04) 45%,
+    transparent 75%
+  );
+}
+
+/* Precision mechanical product card hover */
 .sb-pcard {
-  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  transition:
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.26s ease,
+    border-color 0.26s ease;
 }
 .sb-pcard:hover {
   transform: translateY(-4px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.09);
-  border-color: transparent;
+  border-color: rgba(245, 184, 0, 0.45);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(245, 184, 0, 0.15);
 }
 .sb-pcard .sb-quick-add {
   opacity: 0;
   transform: translateY(10px);
-  transition: opacity 0.22s ease, transform 0.22s ease, background-color 0.2s ease;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease,
+    background-color 0.2s ease;
 }
 .sb-pcard:hover .sb-quick-add {
   opacity: 1;
@@ -48,25 +84,40 @@ body {
 .sb-pcard .sb-quick-view {
   opacity: 0;
   transform: scale(0.9);
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
 }
 .sb-pcard:hover .sb-quick-view {
   opacity: 1;
   transform: scale(1);
 }
 
-/* Subtle scrollbar for admin panels */
+/* Slow ambient gear spin for mechanical tech accents */
+@keyframes slow-gear-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.animate-gear-slow {
+  animation: slow-gear-spin 28s linear infinite;
+}
+
+/* Subtle scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #0b0d10;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d4d4d8;
+  background: #2b3240;
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #a1a1aa;
+  background: #f5b800;
 }

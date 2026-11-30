@@ -51,10 +51,10 @@ export function CatalogPage() {
   }, [slug, bestseller, search, sort]);
 
   const pageTitle = currentCategory
-    ? `${currentCategory.name} Stamps`
+    ? currentCategory.name
     : bestseller
-      ? 'Best Seller Stamps'
-      : 'All Forever Stamps';
+      ? 'Best Selling Parts'
+      : 'All Transmission Parts';
 
   const handleSortChange = (nextSort: string) => {
     const next = new URLSearchParams(searchParams);
@@ -63,56 +63,61 @@ export function CatalogPage() {
   };
 
   return (
-    <div className="max-w-[1320px] mx-auto px-4 md:px-6 pt-8 pb-12">
+    <div className="max-w-[1320px] mx-auto px-4 md:px-6 pt-8 pb-16">
       {/* Breadcrumb */}
-      <div className="text-[12.5px] text-[#888] mb-3 flex items-center gap-1.5">
-        <Link to="/" className="hover:text-[#1a1a1a]">
+      <div className="font-mono-tech text-[12px] text-[#64748b] mb-4 flex items-center gap-1.5 uppercase tracking-wider">
+        <Link to="/" className="hover:text-[#f5b800] transition-colors">
           Home
         </Link>
         <span>/</span>
-        <span className="text-[#1a1a1a]">{pageTitle}</span>
+        <span className="text-[#cbd5e1]">{pageTitle}</span>
       </div>
 
-      {/* Centered Clean H1 (matching StampsBox collection header) */}
-      <div className="text-center max-w-2xl mx-auto mb-7">
-        <h1 className="text-[28px] md:text-[34px] font-medium text-[#1a1a1a]">{pageTitle}</h1>
+      {/* Centered Tech Catalog Header */}
+      <div className="text-center max-w-2xl mx-auto mb-8">
+        <p className="font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[#f5b800] mb-2">
+          PRECISION CATALOG
+        </p>
+        <h1 className="font-display text-[36px] md:text-[46px] font-bold uppercase tracking-[0.03em] text-white">
+          {pageTitle}
+        </h1>
         {currentCategory?.description && (
-          <p className="text-[14px] text-[#666] mt-2 leading-relaxed">
+          <p className="text-[14px] text-[#98a2b3] mt-2 leading-relaxed">
             {currentCategory.description}
           </p>
         )}
       </div>
 
       {/* Category Pills Row */}
-      <div className="flex flex-wrap items-center justify-center gap-2 mb-6">
+      <div className="flex flex-wrap items-center justify-center gap-2 mb-7">
         <Link
           to="/shop"
-          className={`px-4 py-1.5 rounded-full text-[13px] font-medium border transition-colors ${
+          className={`px-4 py-1.5 rounded-full font-tech text-[12.5px] font-semibold uppercase tracking-wider border transition-colors ${
             !slug && !bestseller
-              ? 'border-[#f04444] text-[#f04444] bg-[#fff5f5]'
-              : 'border-[#e5e5e5] text-[#444] hover:border-[#f04444] hover:text-[#f04444]'
+              ? 'border-[#f5b800] text-[#0b0d10] bg-[#f5b800]'
+              : 'border-white/12 text-[#cbd5e1] bg-[#12161e] hover:border-[#f5b800] hover:text-white'
           }`}
         >
-          All
+          All Parts
         </Link>
         <Link
           to="/shop?bestseller=true"
-          className={`px-4 py-1.5 rounded-full text-[13px] font-medium border transition-colors ${
+          className={`px-4 py-1.5 rounded-full font-tech text-[12.5px] font-semibold uppercase tracking-wider border transition-colors ${
             !slug && bestseller
-              ? 'border-[#f04444] text-[#f04444] bg-[#fff5f5]'
-              : 'border-[#e5e5e5] text-[#444] hover:border-[#f04444] hover:text-[#f04444]'
+              ? 'border-[#f5b800] text-[#0b0d10] bg-[#f5b800]'
+              : 'border-white/12 text-[#cbd5e1] bg-[#12161e] hover:border-[#f5b800] hover:text-white'
           }`}
         >
-          Best Seller
+          Best Sellers
         </Link>
         {categories.map((cat) => (
           <Link
             key={cat.id}
             to={`/collections/${cat.slug}`}
-            className={`px-4 py-1.5 rounded-full text-[13px] font-medium border transition-colors ${
+            className={`px-4 py-1.5 rounded-full font-tech text-[12.5px] font-semibold uppercase tracking-wider border transition-colors ${
               slug === cat.slug
-                ? 'border-[#f04444] text-[#f04444] bg-[#fff5f5]'
-                : 'border-[#e5e5e5] text-[#444] hover:border-[#f04444] hover:text-[#f04444]'
+                ? 'border-[#f5b800] text-[#0b0d10] bg-[#f5b800]'
+                : 'border-white/12 text-[#cbd5e1] bg-[#12161e] hover:border-[#f5b800] hover:text-white'
             }`}
           >
             {cat.name}
@@ -120,20 +125,20 @@ export function CatalogPage() {
         ))}
       </div>
 
-      {/* Horizontal Utility Bar bordered top & bottom */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 py-3.5 border-y border-[#e8e8e8] mb-7">
-        <p className="text-[13.5px] text-[#666]">
-          {loading ? 'Loading stamps...' : `Showing all ${total} results`}
+      {/* Horizontal Utility Bar */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 py-3.5 border-y border-white/10 mb-7">
+        <p className="font-mono-tech text-[12.5px] text-[#98a2b3]">
+          {loading ? 'Loading inventory...' : `Showing ${total} precision items`}
         </p>
         <div className="flex items-center gap-2">
-          <label htmlFor="catalog-sort" className="text-[13px] text-[#666]">
+          <label htmlFor="catalog-sort" className="text-[13px] text-[#98a2b3]">
             Sort by:
           </label>
           <select
             id="catalog-sort"
             value={sort}
             onChange={(e) => handleSortChange(e.target.value)}
-            className="border border-[#e0e0e0] rounded-[6px] px-3 py-1.5 text-[13px] text-[#1a1a1a] bg-white outline-none focus:border-[#17263b]"
+            className="border border-white/15 rounded-[6px] px-3 py-1.5 text-[13px] text-white bg-[#12161e] outline-none focus:border-[#f5b800]"
           >
             <option value="default">Default sorting</option>
             <option value="popularity">Sort by popularity</option>
@@ -148,21 +153,21 @@ export function CatalogPage() {
       {loading ? (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 animate-pulse">
           {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="aspect-[3/4] bg-[#f5f5f5] rounded-[10px]" />
+            <div key={i} className="aspect-[3/4] bg-[#12161e] border border-white/10 rounded-[10px]" />
           ))}
         </div>
       ) : products.length === 0 ? (
-        <div className="text-center py-16 border border-dashed border-[#e5e5e5] rounded-[10px]">
-          <p className="text-[15px] text-[#555]">No stamps found in this category yet.</p>
+        <div className="text-center py-16 border border-dashed border-white/15 bg-[#12161e]/50 rounded-[12px]">
+          <p className="text-[15px] text-[#98a2b3]">No parts found in this category yet.</p>
           <Link
             to="/shop"
-            className="inline-block mt-4 px-6 py-2.5 rounded-[6px] bg-[#1a1a1a] text-white text-[13px] font-semibold"
+            className="inline-block mt-4 px-7 py-2.5 rounded-full bg-[#f5b800] text-[#0b0d10] font-tech text-[13px] font-bold uppercase tracking-wider"
           >
-            Browse All Stamps
+            Browse All Parts
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 md:gap-4">
           {products.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}

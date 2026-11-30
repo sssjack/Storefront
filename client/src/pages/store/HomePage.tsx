@@ -37,10 +37,10 @@ export function HomePage() {
   if (bootLoading && loading) {
     return (
       <div className="max-w-[1280px] mx-auto px-6 py-16 space-y-8 animate-pulse">
-        <div className="h-[420px] bg-[#f5f5f5] rounded-[10px]" />
+        <div className="h-[460px] bg-[#12161e] border border-white/10 rounded-[12px]" />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="aspect-square bg-[#f5f5f5] rounded-[12px]" />
+            <div key={i} className="aspect-square bg-[#12161e] border border-white/10 rounded-[12px]" />
           ))}
         </div>
       </div>

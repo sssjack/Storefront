@@ -16,32 +16,47 @@ export function BlogPage() {
   return (
     <div className="max-w-[1200px] mx-auto px-5 py-12">
       <div className="text-center max-w-2xl mx-auto mb-10">
-        <h1 className="text-[32px] font-medium text-[#1a1a1a]">Stamp Guide & Mailing Tips</h1>
-        <p className="text-[14px] text-[#666] mt-2">
-          Helpful guides on USPS Forever® postage rates, wedding invitation stationery, and bulk
-          business mailings.
+        <p className="font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[#f5b800] mb-2">
+          ENGINEERING KNOWLEDGEBASE
+        </p>
+        <h1 className="font-display text-[36px] md:text-[44px] font-bold uppercase text-white">
+          Technical Guides &amp; Diagnostics
+        </h1>
+        <p className="text-[14px] text-[#98a2b3] mt-2">
+          In-depth technical references on automatic transmission rebuilds, valve body diagnostics,
+          and OEM fitment standards.
         </p>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
         {articles.map((art) => (
-          <Link key={art.id} to={`/blog/${art.slug}`} className="group block">
-            <div className="aspect-[3/2] rounded-[8px] overflow-hidden bg-[#f5f5f5] border border-[#ededed]">
+          <Link
+            key={art.id}
+            to={`/blog/${art.slug}`}
+            className="group bg-[#12161e] border border-white/10 hover:border-[#f5b800]/50 rounded-[12px] overflow-hidden flex flex-col transition-all"
+          >
+            <div className="aspect-[3/2] overflow-hidden bg-[#181d27]">
               <img
-                src={art.cover_image || '/uploads/seed/hero-flag.png'}
+                src={
+                  !art.cover_image || art.cover_image.startsWith('/uploads/seed/hero-')
+                    ? '/images/hero-transmission.jpg'
+                    : art.cover_image
+                }
                 alt={art.title}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               />
             </div>
-            <p className="text-[11px] uppercase tracking-wider font-semibold text-[#db1215] mt-3">
-              {art.category_tag}
-            </p>
-            <h2 className="text-[17px] font-medium text-[#1a1a1a] group-hover:text-[#db1215] mt-1 leading-snug">
-              {art.title}
-            </h2>
-            <p className="text-[13.5px] text-[#666] mt-1.5 line-clamp-2">{art.excerpt}</p>
-            <span className="inline-flex items-center gap-1 mt-2.5 text-[13px] font-medium underline underline-offset-4">
-              Read more <ArrowUpRight className="w-3.5 h-3.5" />
-            </span>
+            <div className="p-5 flex-1 flex flex-col">
+              <p className="font-mono-tech text-[11px] uppercase tracking-wider font-semibold text-[#f5b800]">
+                {art.category_tag}
+              </p>
+              <h2 className="font-tech text-[17px] font-semibold text-white group-hover:text-[#f5b800] mt-1 leading-snug">
+                {art.title}
+              </h2>
+              <p className="text-[13.5px] text-[#98a2b3] mt-2 line-clamp-2 flex-1">{art.excerpt}</p>
+              <span className="inline-flex items-center gap-1 mt-3 font-tech text-[12.5px] font-semibold uppercase tracking-wider text-[#f5b800]">
+                Read more <ArrowUpRight className="w-3.5 h-3.5" />
+              </span>
+            </div>
           </Link>
         ))}
       </div>
@@ -61,9 +76,9 @@ export function ArticleDetailPage() {
   if (!article) {
     return (
       <div className="max-w-2xl mx-auto px-5 py-20 text-center">
-        <h1 className="text-2xl font-medium">Article not found</h1>
-        <Link to="/blog" className="inline-block mt-4 underline text-sm">
-          Back to Stamp Guide
+        <h1 className="text-2xl font-medium text-white">Article not found</h1>
+        <Link to="/blog" className="inline-block mt-4 text-[#f5b800] underline text-sm">
+          Back to Technical Guides
         </Link>
       </div>
     );
@@ -71,23 +86,27 @@ export function ArticleDetailPage() {
 
   return (
     <article className="max-w-3xl mx-auto px-5 py-12">
-      <Link to="/blog" className="text-[13px] text-[#888] hover:text-[#1a1a1a]">
-        ← Back to Stamp Guide
+      <Link to="/blog" className="font-mono-tech text-[12.5px] text-[#98a2b3] hover:text-[#f5b800]">
+        ← Back to Technical Guides
       </Link>
-      <p className="text-[11.5px] font-semibold uppercase tracking-widest text-[#db1215] mt-4">
+      <p className="font-mono-tech text-[11.5px] font-semibold uppercase tracking-widest text-[#f5b800] mt-4">
         {article.category_tag}
       </p>
-      <h1 className="font-editorial text-[32px] md:text-[38px] text-[#1a1a1a] mt-2 leading-tight">
+      <h1 className="font-display text-[36px] md:text-[44px] font-bold uppercase text-white mt-2 leading-tight">
         {article.title}
       </h1>
       {article.cover_image && (
         <img
-          src={article.cover_image}
+          src={
+            article.cover_image.startsWith('/uploads/seed/hero-')
+              ? '/images/hero-transmission.jpg'
+              : article.cover_image
+          }
           alt={article.title}
-          className="w-full aspect-[16/9] object-cover rounded-[10px] my-7 border border-[#ededed]"
+          className="w-full aspect-[16/9] object-cover rounded-[12px] my-7 border border-white/10"
         />
       )}
-      <div className="space-y-5 text-[15.5px] text-[#444] leading-[1.9]">
+      <div className="space-y-5 text-[15.5px] text-[#cbd5e1] leading-[1.9]">
         {article.content.split('\n\n').map((p, idx) => (
           <p key={idx}>{p}</p>
         ))}
@@ -112,12 +131,18 @@ export function FaqPage() {
   return (
     <div className="max-w-3xl mx-auto px-5 py-12">
       <div className="text-center mb-10">
-        <h1 className="text-[32px] font-medium text-[#1a1a1a]">Frequently Asked Questions</h1>
-        <p className="text-[14px] text-[#666] mt-2">
-          Everything you need to know about our Forever® stamps, shipping, and PayPal checkout.
+        <p className="font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[#f5b800] mb-2">
+          TECHNICAL SUPPORT
+        </p>
+        <h1 className="font-display text-[36px] md:text-[44px] font-bold uppercase text-white">
+          Frequently Asked Questions
+        </h1>
+        <p className="text-[14px] text-[#98a2b3] mt-2">
+          Everything you need to know about transmission part compatibility, warranty, and worldwide
+          shipping.
         </p>
       </div>
-      <div className="divide-y divide-[#e8e8e8] border-y border-[#e8e8e8]">
+      <div className="divide-y divide-white/10 border-y border-white/10">
         {faqs.map((f) => {
           const isOpen = openId === f.id;
           return (
@@ -127,15 +152,15 @@ export function FaqPage() {
                 onClick={() => setOpenId(isOpen ? null : f.id)}
                 className="w-full flex items-center justify-between gap-4 text-left cursor-pointer"
               >
-                <span className="text-[15.5px] font-medium text-[#1a1a1a]">{f.question}</span>
+                <span className="font-tech text-[15.5px] font-semibold text-white">{f.question}</span>
                 <ChevronDown
-                  className={`w-5 h-5 text-[#666] shrink-0 transition-transform ${
+                  className={`w-5 h-5 text-[#f5b800] shrink-0 transition-transform ${
                     isOpen ? 'rotate-180' : ''
                   }`}
                 />
               </button>
               {isOpen && (
-                <p className="mt-3 text-[14px] text-[#666] leading-relaxed pr-6">{f.answer}</p>
+                <p className="mt-3 text-[14px] text-[#98a2b3] leading-relaxed pr-6">{f.answer}</p>
               )}
             </div>
           );
@@ -172,9 +197,9 @@ export function CustomPageView({ defaultSlug }: { defaultSlug?: string }) {
   if (loading) {
     return (
       <div className="max-w-3xl mx-auto px-5 py-16 space-y-4 animate-pulse">
-        <div className="h-8 bg-[#f5f5f5] rounded w-2/3 mx-auto" />
-        <div className="h-4 bg-[#f5f5f5] rounded w-full" />
-        <div className="h-4 bg-[#f5f5f5] rounded w-5/6" />
+        <div className="h-8 bg-[#12161e] rounded w-2/3 mx-auto" />
+        <div className="h-4 bg-[#12161e] rounded w-full" />
+        <div className="h-4 bg-[#12161e] rounded w-5/6" />
       </div>
     );
   }
@@ -182,11 +207,11 @@ export function CustomPageView({ defaultSlug }: { defaultSlug?: string }) {
   if (!page) {
     return (
       <div className="max-w-2xl mx-auto px-5 py-20 text-center">
-        <h1 className="text-2xl font-medium text-[#1a1a1a]">Page Not Found</h1>
-        <p className="text-[14px] text-[#666] mt-2">This page is unpublished or does not exist.</p>
+        <h1 className="text-2xl font-medium text-white">Page Not Found</h1>
+        <p className="text-[14px] text-[#98a2b3] mt-2">This page is unpublished or does not exist.</p>
         <Link
           to="/"
-          className="inline-block mt-5 px-6 py-2.5 rounded-[6px] bg-[#1a1a1a] text-white text-[13px] font-semibold"
+          className="inline-block mt-5 px-7 py-2.5 rounded-full bg-[#f5b800] text-[#0b0d10] font-tech text-[13px] font-bold uppercase tracking-wider"
         >
           Back to Home
         </Link>
@@ -200,15 +225,15 @@ export function CustomPageView({ defaultSlug }: { defaultSlug?: string }) {
     <div className="max-w-3xl mx-auto px-5 py-14 space-y-6">
       <div className="text-center space-y-2.5">
         {page.kicker && (
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#db1215]">
+          <p className="font-mono-tech text-[11px] font-bold uppercase tracking-[0.2em] text-[#f5b800]">
             {page.kicker}
           </p>
         )}
-        <h1 className="font-editorial text-[32px] md:text-[38px] text-[#1a1a1a] leading-tight">
+        <h1 className="font-display text-[36px] md:text-[44px] font-bold uppercase text-white leading-tight">
           {page.title}
         </h1>
         {page.subtitle && (
-          <p className="text-[15px] text-[#666] max-w-2xl mx-auto leading-relaxed">
+          <p className="text-[15px] text-[#98a2b3] max-w-2xl mx-auto leading-relaxed">
             {page.subtitle}
           </p>
         )}
@@ -216,25 +241,29 @@ export function CustomPageView({ defaultSlug }: { defaultSlug?: string }) {
 
       {page.coverImage && (
         <img
-          src={page.coverImage}
+          src={
+            page.coverImage.startsWith('/uploads/seed/hero-')
+              ? '/images/hero-transmission.jpg'
+              : page.coverImage
+          }
           alt={page.title}
-          className="w-full aspect-[16/9] object-cover rounded-[10px] border border-[#ededed]"
+          className="w-full aspect-[16/9] object-cover rounded-[12px] border border-white/10"
         />
       )}
 
-      <div className="space-y-4 text-[15px] text-[#444] leading-[1.9] pt-2">
+      <div className="space-y-4 text-[15px] text-[#cbd5e1] leading-[1.9] pt-2">
         {blocks.map((block, idx) => {
           const trimmed = block.trim();
           if (trimmed.startsWith('## ')) {
             return (
-              <h2 key={idx} className="text-[20px] font-semibold text-[#17263b] pt-3">
+              <h2 key={idx} className="font-tech text-[20px] font-bold text-[#f5b800] pt-3">
                 {trimmed.slice(3)}
               </h2>
             );
           }
           if (trimmed.startsWith('### ')) {
             return (
-              <h3 key={idx} className="text-[17px] font-semibold text-[#1a1a1a] pt-2">
+              <h3 key={idx} className="font-tech text-[17px] font-semibold text-white pt-2">
                 {trimmed.slice(4)}
               </h3>
             );
@@ -251,7 +280,7 @@ export function CustomPageView({ defaultSlug }: { defaultSlug?: string }) {
         <div className="pt-5 text-center">
           <Link
             to={page.ctaLink || '/shop'}
-            className="inline-block px-8 py-3 rounded-[6px] bg-[#1a1a1a] hover:bg-[#f04444] text-white text-[13px] font-semibold uppercase tracking-wider transition-colors"
+            className="inline-block px-8 py-3 rounded-full bg-white hover:bg-[#f5b800] text-[#0b0d10] font-tech text-[13px] font-bold uppercase tracking-wider transition-colors"
           >
             {page.ctaText}
           </Link>
@@ -290,37 +319,45 @@ export function ContactPage() {
   return (
     <div className="max-w-4xl mx-auto px-5 py-12 grid grid-cols-1 md:grid-cols-2 gap-10">
       <div>
-        <h1 className="text-[30px] font-medium text-[#1a1a1a]">Contact Us</h1>
-        <p className="text-[14px] text-[#666] mt-2 leading-relaxed">
-          Have questions about bulk coil roll orders, shipping status, or stamp availability? Send us
-          a message and our support team will reply within 1 business day.
+        <p className="font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[#f5b800] mb-2">
+          DIRECT ENGINEERING DESK
         </p>
-        <div className="mt-7 space-y-4 text-[14px] text-[#333]">
+        <h1 className="font-display text-[36px] md:text-[42px] font-bold uppercase text-white">
+          Contact Us
+        </h1>
+        <p className="text-[14px] text-[#98a2b3] mt-2 leading-relaxed">
+          Need OEM part cross-referencing, wholesale quotes, or shipping updates? Send us a message
+          and our transmission specialists will respond within 1 business day.
+        </p>
+        <div className="mt-7 space-y-4 text-[14px] text-[#cbd5e1]">
           <div className="flex items-start gap-3">
-            <MapPin className="w-5 h-5 text-[#17263b] shrink-0 mt-0.5" />
+            <MapPin className="w-5 h-5 text-[#f5b800] shrink-0 mt-0.5" />
             <span>{store?.address}</span>
           </div>
           <div className="flex items-center gap-3">
-            <Mail className="w-5 h-5 text-[#17263b] shrink-0" />
+            <Mail className="w-5 h-5 text-[#f5b800] shrink-0" />
             <span>{store?.email}</span>
           </div>
           {store?.phone && (
             <div className="flex items-center gap-3">
-              <Phone className="w-5 h-5 text-[#17263b] shrink-0" />
-              <span>{store.phone}</span>
+              <Phone className="w-5 h-5 text-[#f5b800] shrink-0" />
+              <span className="font-mono-tech">{store.phone}</span>
             </div>
           )}
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="border border-[#e8e8e8] rounded-[10px] p-6 space-y-4">
+      <form
+        onSubmit={handleSubmit}
+        className="bg-[#12161e] border border-white/10 rounded-[14px] p-6 space-y-4"
+      >
         <input
           type="text"
           required
           placeholder="Your Name"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
-          className="w-full border border-[#dcdcdc] rounded-[6px] px-3.5 py-2.5 text-[14px] outline-none focus:border-[#17263b]"
+          className="w-full bg-[#0b0d10] border border-white/15 rounded-[8px] px-3.5 py-2.5 text-[14px] text-white placeholder:text-[#64748b] outline-none focus:border-[#f5b800]"
         />
         <input
           type="email"
@@ -328,14 +365,14 @@ export function ContactPage() {
           placeholder="Email Address"
           value={form.email}
           onChange={(e) => setForm({ ...form, email: e.target.value })}
-          className="w-full border border-[#dcdcdc] rounded-[6px] px-3.5 py-2.5 text-[14px] outline-none focus:border-[#17263b]"
+          className="w-full bg-[#0b0d10] border border-white/15 rounded-[8px] px-3.5 py-2.5 text-[14px] text-white placeholder:text-[#64748b] outline-none focus:border-[#f5b800]"
         />
         <input
           type="text"
-          placeholder="Subject"
+          placeholder="Subject / OEM Part Number"
           value={form.subject}
           onChange={(e) => setForm({ ...form, subject: e.target.value })}
-          className="w-full border border-[#dcdcdc] rounded-[6px] px-3.5 py-2.5 text-[14px] outline-none focus:border-[#17263b]"
+          className="w-full bg-[#0b0d10] border border-white/15 rounded-[8px] px-3.5 py-2.5 text-[14px] text-white placeholder:text-[#64748b] outline-none focus:border-[#f5b800]"
         />
         <textarea
           required
@@ -343,12 +380,12 @@ export function ContactPage() {
           placeholder="How can we help?"
           value={form.message}
           onChange={(e) => setForm({ ...form, message: e.target.value })}
-          className="w-full border border-[#dcdcdc] rounded-[6px] px-3.5 py-2.5 text-[14px] outline-none focus:border-[#17263b]"
+          className="w-full bg-[#0b0d10] border border-white/15 rounded-[8px] px-3.5 py-2.5 text-[14px] text-white placeholder:text-[#64748b] outline-none focus:border-[#f5b800]"
         />
         <button
           type="submit"
           disabled={sending}
-          className="w-full py-3 rounded-[6px] bg-[#1a1a1a] hover:bg-[#f04444] text-white text-[14px] font-semibold cursor-pointer"
+          className="w-full py-3 rounded-full bg-[#f5b800] hover:bg-[#ffcc29] text-[#0b0d10] font-tech text-[14px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
         >
           {sending ? 'Sending...' : 'Send Message'}
         </button>
