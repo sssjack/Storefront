@@ -19,6 +19,12 @@ import { BrandLogo, PaymentBadges } from './BrandLogo';
 import { CartDrawer } from './CartDrawer';
 import { SearchModal } from './SearchModal';
 import { QuickViewModal } from './QuickViewModal';
+import {
+  FloatingWhatsAppButton,
+  WhatsAppIcon,
+  buildWhatsAppUrl,
+  DEFAULT_WHATSAPP_DISPLAY,
+} from './WhatsAppButton';
 
 export function StoreLayout() {
   const { store, categories, cartCount, setCartOpen, setSearchOpen, toast, showToast } = useStore();
@@ -356,6 +362,15 @@ export function StoreLayout() {
             {store?.phone && (
               <p className="font-mono-tech text-[12.5px] text-[#f5b800] mt-1">{store.phone}</p>
             )}
+            <a
+              href={buildWhatsAppUrl('Hi AutoTransPro, I would like to inquire about your auto parts.')}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 mt-3 px-3.5 py-1.5 rounded-full bg-[#25D366]/15 border border-[#25D366]/40 text-[#25D366] hover:bg-[#25D366] hover:text-white text-[12.5px] font-semibold transition-colors"
+            >
+              <WhatsAppIcon className="w-4 h-4 shrink-0" />
+              <span className="font-mono-tech">{DEFAULT_WHATSAPP_DISPLAY}</span>
+            </a>
             {socialLinks.length > 0 && (
               <div className="flex items-center gap-2.5 mt-5">
                 {socialLinks.map((s) => (
@@ -543,6 +558,9 @@ export function StoreLayout() {
           {toast}
         </div>
       )}
+
+      {/* Floating WhatsApp Direct Chat */}
+      <FloatingWhatsAppButton />
 
       {/* Modals & Drawers */}
       <CartDrawer />

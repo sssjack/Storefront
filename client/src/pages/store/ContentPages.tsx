@@ -3,6 +3,11 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowUpRight, ChevronDown, Mail, MapPin, Phone } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
 import { useStore } from '../../context/StoreContext';
+import {
+  WhatsAppIcon,
+  buildWhatsAppUrl,
+  DEFAULT_WHATSAPP_DISPLAY,
+} from '../../components/store/WhatsAppButton';
 import type { Article, FAQItem, CustomPage } from '../../types';
 
 export function BlogPage() {
@@ -344,6 +349,17 @@ export function ContactPage() {
               <span className="font-mono-tech">{store.phone}</span>
             </div>
           )}
+          <div className="pt-2">
+            <a
+              href={buildWhatsAppUrl('Hi AutoTransPro, I have a question about your transmission parts.')}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-tech text-[13.5px] font-bold tracking-wide transition-colors shadow-lg"
+            >
+              <WhatsAppIcon className="w-5 h-5" />
+              <span>Chat on WhatsApp ({DEFAULT_WHATSAPP_DISPLAY})</span>
+            </a>
+          </div>
         </div>
       </div>
 

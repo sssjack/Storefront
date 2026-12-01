@@ -15,6 +15,7 @@ import { apiRequest } from '../../lib/api';
 import { useStore } from '../../context/StoreContext';
 import { ProductCard } from '../../components/store/ProductCard';
 import { PaymentBadges } from '../../components/store/BrandLogo';
+import { WhatsAppIcon, buildWhatsAppUrl } from '../../components/store/WhatsAppButton';
 import type { Product } from '../../types';
 
 export function ProductDetailPage() {
@@ -333,6 +334,21 @@ export function ProductDetailPage() {
             >
               Buy Now with PayPal
             </button>
+            <a
+              href={buildWhatsAppUrl(
+                `Hi AutoTransPro, I'm interested in: ${product.title}${
+                  activeVariant?.name ? ` (${activeVariant.name})` : ''
+                }${activeVariant?.sku ? ` [SKU: ${activeVariant.sku}]` : ''} - ${
+                  typeof window !== 'undefined' ? window.location.href : ''
+                }`
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full py-3.5 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-tech text-[14px] font-bold uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-2"
+            >
+              <WhatsAppIcon className="w-5 h-5" />
+              <span>Inquire on WhatsApp</span>
+            </a>
           </div>
 
           {/* Utility Row: Ask a question & Share */}
