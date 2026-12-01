@@ -233,6 +233,22 @@ export function StoreLayout() {
 
           {/* Right: Utility Icons */}
           <div className="flex items-center gap-1.5 md:gap-2.5">
+            <a
+              href={buildWhatsAppUrl(
+                `Hi AutoTransPro, I'm browsing ${
+                  typeof window !== 'undefined' ? window.location.href : 'your store'
+                } and would like to inquire.`
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-[#25D366]/15 border border-[#25D366]/45 text-[#25D366] hover:bg-[#25D366] hover:text-white text-[11.5px] font-tech font-bold uppercase tracking-wider transition-colors"
+              title={`WhatsApp: ${DEFAULT_WHATSAPP_DISPLAY}`}
+              aria-label="Chat on WhatsApp"
+            >
+              <WhatsAppIcon className="w-4 h-4 shrink-0" />
+              <span className="hidden md:inline">WhatsApp</span>
+            </a>
+
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
