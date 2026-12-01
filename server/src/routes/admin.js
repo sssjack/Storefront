@@ -213,6 +213,25 @@ adminRouter.post('/layout/:pageKey/reset', (req, res) => {
 });
 
 // ---------------- PRODUCTS CRUD + PUBLISH/UNPUBLISH ----------------
+function normalizeTags(raw) {
+  const arr = Array.isArray(raw)
+    ? raw
+    : typeof raw === 'string'
+      ? raw.split(/[,，\n]+/)
+      : [];
+  const seen = new Set();
+  const result = [];
+  for (const item of arr) {
+    const t = String(item || '').trim();
+    if (!t) continue;
+    const key = t.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(t);
+  }
+  return result;
+}
+
 adminRouter.get('/products', (req, res) => {
   const { search = '', status = 'all', categoryId = 'all' } = req.query;
   const where = ['1=1'];
@@ -228,8 +247,8 @@ adminRouter.get('/products', (req, res) => {
   }
   if (search && String(search).trim()) {
     const q = `%${String(search).trim()}%`;
-    where.push('(p.title LIKE ? OR p.sku LIKE ? OR p.slug LIKE ?)');
-    params.push(q, q, q);
+    where.push('(p.title LIKE ? OR p.sku LIKE ? OR p.slug LIKE ? OR p.tags_json LIKE ?)');
+    params.push(q, q, q, q);
   }
 
   const rows = toPlainList(
@@ -262,6 +281,7 @@ adminRouter.get('/products', (req, res) => {
     compareAtPrice: p.compare_at_price != null ? Number(p.compare_at_price) : null,
     images: JSON.parse(p.images_json || '[]'),
     variants: JSON.parse(p.variants_json || '[]'),
+    tags: JSON.parse(p.tags_json || '[]'),
     seoTitle: p.seo_title,
     seoDescription: p.seo_description,
     sortOrder: p.sort_order,
@@ -304,9 +324,9 @@ adminRouter.post('/products', (req, res) => {
       `INSERT INTO products (
         category_id, title, slug, sku, short_description, description,
         issuance_info, origin_info, status, is_bestseller, is_featured,
-        base_price, compare_at_price, images_json, variants_json,
+        base_price, compare_at_price, images_json, variants_json, tags_json,
         seo_title, seo_description, sort_order
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       b.categoryId ? Number(b.categoryId) : null,
@@ -316,7 +336,7 @@ adminRouter.post('/products', (req, res) => {
       String(b.shortDescription || ''),
       String(b.description || ''),
       String(b.issuanceInfo || ''),
-      String(b.originInfo || 'Made in the USA'),
+      String(b.originInfo || 'OEM Precision Grade'),
       ['published', 'draft', 'archived'].includes(b.status) ? b.status : 'published',
       b.isBestseller ? 1 : 0,
       b.isFeatured ? 1 : 0,
@@ -326,7 +346,8 @@ adminRouter.post('/products', (req, res) => {
         : null,
       JSON.stringify(Array.isArray(b.images) ? b.images : []),
       JSON.stringify(variants),
-      String(b.seoTitle || `${b.title} | StampsBox`),
+      JSON.stringify(normalizeTags(b.tags)),
+      String(b.seoTitle || `${b.title} | AutoTransPro`),
       String(b.seoDescription || b.shortDescription || ''),
       Number(b.sortOrder || 0)
     );
@@ -354,7 +375,7 @@ adminRouter.put('/products/:id', (req, res) => {
       category_id = ?, title = ?, slug = ?, sku = ?,
       short_description = ?, description = ?, issuance_info = ?, origin_info = ?,
       status = ?, is_bestseller = ?, is_featured = ?,
-      base_price = ?, compare_at_price = ?, images_json = ?, variants_json = ?,
+      base_price = ?, compare_at_price = ?, images_json = ?, variants_json = ?, tags_json = ?,
       seo_title = ?, seo_description = ?, sort_order = ?, updated_at = CURRENT_TIMESTAMP
      WHERE id = ?`
   ).run(
@@ -377,6 +398,7 @@ adminRouter.put('/products/:id', (req, res) => {
       : existing.compare_at_price,
     b.images !== undefined ? JSON.stringify(b.images) : existing.images_json,
     JSON.stringify(variants),
+    b.tags !== undefined ? JSON.stringify(normalizeTags(b.tags)) : existing.tags_json || '[]',
     b.seoTitle !== undefined ? String(b.seoTitle) : existing.seo_title,
     b.seoDescription !== undefined ? String(b.seoDescription) : existing.seo_description,
     b.sortOrder !== undefined ? Number(b.sortOrder) : existing.sort_order,

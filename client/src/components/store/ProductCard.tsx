@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Eye } from 'lucide-react';
 import type { Product } from '../../types';
 import { useStore } from '../../context/StoreContext';
@@ -10,6 +10,7 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const { addToCart, setQuickViewProduct, store } = useStore();
+  const navigate = useNavigate();
   const currency = store?.currencySymbol || '$';
   const coverImage = product.images[0] || '/images/hero-transmission.jpg';
 
@@ -95,6 +96,24 @@ export function ProductCard({ product }: ProductCardProps) {
         <h3 className="text-[13px] md:text-[13.5px] font-medium leading-[1.4] text-[#eef2f6] line-clamp-2 min-h-[38px] group-hover:text-[#f5b800] transition-colors">
           {product.title}
         </h3>
+        {product.tags && product.tags.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1">
+            {product.tags.slice(0, 3).map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  navigate(`/shop?tags=${encodeURIComponent(tag)}`);
+                }}
+                className="px-1.5 py-0.5 rounded bg-white/6 hover:bg-[#f5b800] hover:text-[#0b0d10] border border-white/10 text-[10px] text-[#cbd5e1] transition-colors cursor-pointer"
+              >
+                #{tag}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="mt-2.5 font-mono-tech text-[14px] font-semibold flex items-center justify-center gap-2 flex-wrap">
           {hasMultiple ? (
             <>

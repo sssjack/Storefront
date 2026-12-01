@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   CheckCircle2,
   MessageSquare,
+  Tag,
 } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
 import { useStore } from '../../context/StoreContext';
@@ -369,6 +370,20 @@ export function ProductDetailPage() {
                 </span>
               )}
             </div>
+            {product.tags && product.tags.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <Tag className="w-3.5 h-3.5 text-[#f5b800] shrink-0" />
+                {product.tags.map((t) => (
+                  <Link
+                    key={t}
+                    to={`/shop?tags=${encodeURIComponent(t)}`}
+                    className="px-2.5 py-0.5 rounded-full bg-white/6 hover:bg-[#f5b800] hover:text-[#0b0d10] border border-white/12 text-[11.5px] font-medium text-[#cbd5e1] transition-colors"
+                  >
+                    {t}
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Variant Selector + Quantity */}

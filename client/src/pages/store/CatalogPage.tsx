@@ -9,23 +9,31 @@ import {
   ShoppingCart,
   ShieldCheck,
   Truck,
+  Tag,
+  Car,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { apiRequest } from '../../lib/api';
 import { ProductCard } from '../../components/store/ProductCard';
 import { WhatsAppIcon, buildWhatsAppUrl } from '../../components/store/WhatsAppButton';
-import type { Product } from '../../types';
+import type { Product, ProductTag } from '../../types';
 
 export function CatalogPage() {
   const { slug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { categories, addToCart, setQuickViewProduct, store } = useStore();
+  const { categories, tags: bootstrapTags, addToCart, setQuickViewProduct, store } = useStore();
 
   const [products, setProducts] = useState<Product[]>([]);
+  const [allTags, setAllTags] = useState<ProductTag[]>(bootstrapTags || []);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  // "Find parts that fit" quick vehicle filter inputs (Year / Make / Model)
+  const [fitYear, setFitYear] = useState('');
+  const [fitMake, setFitMake] = useState('');
+  const [fitModel, setFitModel] = useState('');
 
   const sort = searchParams.get('sort') || 'default';
   const bestseller = searchParams.get('bestseller') === 'true';
@@ -33,9 +41,25 @@ export function CatalogPage() {
   const search = searchParams.get('search') || '';
   const minPrice = searchParams.get('minPrice') || '';
   const maxPrice = searchParams.get('maxPrice') || '';
+  const selectedTags = [searchParams.get('tag'), searchParams.get('tags')]
+    .filter(Boolean)
+    .flatMap((v) => String(v).split(','))
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const selectedTagsKey = selectedTags.join(',');
 
   const [minInput, setMinInput] = useState(minPrice);
   const [maxInput, setMaxInput] = useState(maxPrice);
+
+  useEffect(() => {
+    setAllTags(bootstrapTags || []);
+  }, [bootstrapTags]);
+
+  useEffect(() => {
+    apiRequest<{ items: ProductTag[] }>('/api/tags')
+      .then((res) => setAllTags(res.items || []))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     setMinInput(minPrice);
@@ -55,6 +79,7 @@ export function CatalogPage() {
         if (bestseller) qs.set('bestseller', 'true');
         if (onSale) qs.set('onSale', 'true');
         if (search) qs.set('search', search);
+        if (selectedTagsKey) qs.set('tags', selectedTagsKey);
         if (sort) qs.set('sort', sort);
         if (minPrice) qs.set('minPrice', minPrice);
         if (maxPrice) qs.set('maxPrice', maxPrice);
@@ -76,7 +101,28 @@ export function CatalogPage() {
     return () => {
       active = false;
     };
-  }, [slug, bestseller, onSale, search, sort, minPrice, maxPrice]);
+  }, [slug, bestseller, onSale, search, selectedTagsKey, sort, minPrice, maxPrice]);
+
+  const toggleTag = (tagName: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('tag');
+    const exists = selectedTags.some((t) => t.toLowerCase() === tagName.toLowerCase());
+    const updated = exists
+      ? selectedTags.filter((t) => t.toLowerCase() !== tagName.toLowerCase())
+      : [...selectedTags, tagName];
+    if (updated.length) next.set('tags', updated.join(','));
+    else next.delete('tags');
+    setSearchParams(next);
+  };
+
+  const handleFitmentSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const combined = [fitYear.trim(), fitMake.trim(), fitModel.trim()].filter(Boolean).join(' ');
+    const next = new URLSearchParams(searchParams);
+    if (combined) next.set('search', combined);
+    else next.delete('search');
+    setSearchParams(next);
+  };
 
   const updateParam = (key: string, val: string | null) => {
     const next = new URLSearchParams(searchParams);
@@ -101,15 +147,19 @@ export function CatalogPage() {
     setSearchParams(next);
   };
 
-  const hasActiveFilters = Boolean(bestseller || onSale || minPrice || maxPrice);
+  const hasActiveFilters = Boolean(
+    bestseller || onSale || minPrice || maxPrice || selectedTags.length > 0
+  );
 
   const pageTitle = search
     ? `Results for "${search}"`
-    : currentCategory
-      ? currentCategory.name
-      : bestseller
-        ? 'Best Selling Parts'
-        : 'All Transmission Parts';
+    : selectedTags.length > 0
+      ? `Tag: ${selectedTags.join(' + ')}`
+      : currentCategory
+        ? currentCategory.name
+        : bestseller
+          ? 'Best Selling Parts'
+          : 'All Transmission Parts';
 
   const handleQuickAdd = (product: Product) => {
     const v = product.variants[0];
@@ -169,6 +219,64 @@ export function CatalogPage() {
             </li>
           ))}
         </ul>
+      </div>
+
+      {/* Product Tags / Fitment Sidebar Filter (matching eBay Motors Type/Spec list) */}
+      <div className="pb-5 border-b border-white/10">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="font-tech text-[13px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+            <Tag className="w-3.5 h-3.5 text-[#f5b800]" />
+            <span>Tags &amp; Fitment</span>
+          </h3>
+          {selectedTags.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const next = new URLSearchParams(searchParams);
+                next.delete('tags');
+                next.delete('tag');
+                setSearchParams(next);
+              }}
+              className="text-[11px] text-[#f5b800] hover:underline cursor-pointer"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        {allTags.length === 0 ? (
+          <p className="text-[12px] text-[#64748b] leading-relaxed">
+            No tags yet. Add year/make/model tags in Admin → Products.
+          </p>
+        ) : (
+          <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1 text-[#cbd5e1]">
+            {allTags.map((tg) => {
+              const checked = selectedTags.some(
+                (t) => t.toLowerCase() === tg.name.toLowerCase()
+              );
+              return (
+                <label
+                  key={tg.name}
+                  className="flex items-center justify-between gap-2 cursor-pointer hover:text-white text-[13px]"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleTag(tg.name)}
+                      className="accent-[#f5b800] w-4 h-4 rounded shrink-0"
+                    />
+                    <span className={checked ? 'text-[#f5b800] font-semibold truncate' : 'truncate'}>
+                      {tg.name}
+                    </span>
+                  </span>
+                  <span className="font-mono-tech text-[11px] text-[#64748b] shrink-0">
+                    ({tg.count})
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Buying Format / Filter Checkboxes */}
@@ -395,6 +503,17 @@ export function CatalogPage() {
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
+              {selectedTags.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => toggleTag(t)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[12px] bg-[#f5b800]/15 border border-[#f5b800]/40 text-[#f5b800] hover:bg-[#f5b800]/25 cursor-pointer"
+                >
+                  <span>#{t}</span>
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              ))}
               {hasActiveFilters && (
                 <button
                   type="button"
@@ -457,6 +576,55 @@ export function CatalogPage() {
               </div>
             </div>
           </div>
+
+          {/* Find Parts That Fit Quick Vehicle/Keyword Filter Card (matching eBay Motors screenshot) */}
+          <form
+            onSubmit={handleFitmentSearch}
+            className="bg-[#12161e] border border-white/10 rounded-[12px] p-4 mb-5"
+          >
+            <div className="flex items-center gap-2.5 mb-3">
+              <div className="w-8 h-8 rounded-lg bg-[#f5b800]/15 border border-[#f5b800]/30 flex items-center justify-center text-[#f5b800] shrink-0">
+                <Car className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="font-tech text-[14.5px] font-bold text-white leading-tight">
+                  Find parts that fit
+                </h2>
+                <p className="text-[12px] text-[#98a2b3]">
+                  Enter vehicle year, make, or gearbox code to match tagged transmission parts
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-[110px_1fr_1fr_auto] gap-2.5">
+              <input
+                type="text"
+                value={fitYear}
+                onChange={(e) => setFitYear(e.target.value)}
+                placeholder="Year (e.g. 2020)"
+                className="bg-[#0b0d10] border border-white/15 focus:border-[#f5b800] rounded-[8px] px-3 py-2 text-[13px] text-white placeholder:text-[#64748b] outline-none"
+              />
+              <input
+                type="text"
+                value={fitMake}
+                onChange={(e) => setFitMake(e.target.value)}
+                placeholder="Make / Brand (e.g. Nissan, BMW)"
+                className="bg-[#0b0d10] border border-white/15 focus:border-[#f5b800] rounded-[8px] px-3 py-2 text-[13px] text-white placeholder:text-[#64748b] outline-none"
+              />
+              <input
+                type="text"
+                value={fitModel}
+                onChange={(e) => setFitModel(e.target.value)}
+                placeholder="Model / Gearbox / Part (e.g. JF011E, 6HP21)"
+                className="bg-[#0b0d10] border border-white/15 focus:border-[#f5b800] rounded-[8px] px-3 py-2 text-[13px] text-white placeholder:text-[#64748b] outline-none"
+              />
+              <button
+                type="submit"
+                className="px-5 py-2 rounded-[8px] bg-[#f5b800] hover:bg-[#ffcc29] text-[#0b0d10] font-tech text-[12.5px] font-bold uppercase tracking-wider shrink-0 transition-colors cursor-pointer"
+              >
+                Find Parts
+              </button>
+            </div>
+          </form>
 
           {/* Results Listing */}
           {loading ? (
@@ -611,6 +779,31 @@ export function CatalogPage() {
                           <p className="mt-2.5 text-[13px] text-[#98a2b3] line-clamp-2 leading-relaxed">
                             {p.shortDescription}
                           </p>
+                        )}
+
+                        {/* Clickable Product Tags */}
+                        {p.tags && p.tags.length > 0 && (
+                          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                            {p.tags.map((t) => {
+                              const activeTag = selectedTags.some(
+                                (st) => st.toLowerCase() === t.toLowerCase()
+                              );
+                              return (
+                                <button
+                                  key={t}
+                                  type="button"
+                                  onClick={() => toggleTag(t)}
+                                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                                    activeTag
+                                      ? 'bg-[#f5b800] text-[#0b0d10] border-[#f5b800] font-bold'
+                                      : 'bg-white/6 text-[#cbd5e1] border-white/12 hover:border-[#f5b800] hover:text-[#f5b800]'
+                                  }`}
+                                >
+                                  #{t}
+                                </button>
+                              );
+                            })}
+                          </div>
                         )}
                       </div>
 

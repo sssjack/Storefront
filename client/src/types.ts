@@ -82,6 +82,11 @@ export interface ProductVariant {
   stock: number;
 }
 
+export interface ProductTag {
+  name: string;
+  count: number;
+}
+
 export interface Product {
   id: number;
   categoryId: number | null;
@@ -102,6 +107,7 @@ export interface Product {
   compareAtPrice: number | null;
   images: string[];
   variants: ProductVariant[];
+  tags?: string[];
   hasMultipleVariants?: boolean;
   seoTitle?: string;
   seoDescription?: string;

@@ -32,6 +32,7 @@ const EMPTY_PRODUCT = {
   seoTitle: '',
   seoDescription: '',
   images: [] as string[],
+  tags: [] as string[],
   variants: [
     { id: 'v-1', name: 'Book of 20', sku: 'SB-NEW-20', price: 12.99, compareAtPrice: 15.99, stock: 100 },
   ] as ProductVariant[],
@@ -50,8 +51,29 @@ export function ProductsPage() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState(EMPTY_PRODUCT);
+  const [tagInput, setTagInput] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
+
+  const addTagsFromRaw = (raw: string) => {
+    const parts = raw
+      .split(/[,，;\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (!parts.length) return;
+    setForm((prev) => {
+      const existing = new Set(prev.tags.map((t) => t.toLowerCase()));
+      const merged = [...prev.tags];
+      for (const p of parts) {
+        if (!existing.has(p.toLowerCase())) {
+          existing.add(p.toLowerCase());
+          merged.push(p);
+        }
+      }
+      return { ...prev, tags: merged };
+    });
+    setTagInput('');
+  };
 
   const loadData = async () => {
     setLoading(true);
@@ -113,6 +135,7 @@ export function ProductsPage() {
       seoTitle: p.seoTitle || '',
       seoDescription: p.seoDescription || '',
       images: p.images || [],
+      tags: p.tags || [],
       variants: p.variants?.length
         ? p.variants
         : [{ id: 'v-1', name: 'Book of 20', sku: p.sku || '', price: p.basePrice, stock: 50 }],
@@ -364,6 +387,21 @@ export function ProductsPage() {
                           <div className="min-w-0 max-w-[260px]">
                             <p className="font-medium text-[#1a1a1a] truncate">{p.title}</p>
                             <p className="text-[11.5px] text-[#888] font-mono">{p.sku || p.slug}</p>
+                            {p.tags && p.tags.length > 0 && (
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {p.tags.slice(0, 4).map((t) => (
+                                  <span
+                                    key={t}
+                                    className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-medium"
+                                  >
+                                    {t}
+                                  </span>
+                                ))}
+                                {p.tags.length > 4 && (
+                                  <span className="text-[10px] text-[#888]">+{p.tags.length - 4}</span>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -542,6 +580,61 @@ export function ProductsPage() {
                   />
                   <span>首页推荐 Featured</span>
                 </label>
+              </div>
+
+              {/* Product Tags (Vehicle Year / Make / Model / OEM / Part Type) */}
+              <div className="space-y-2 rounded-[8px] border border-[#e5e7eb] bg-[#f8fafc] p-3.5">
+                <label className="block text-[12.5px] font-semibold text-[#17263b]">
+                  产品标签 / 适配车型与年份（Tags，前台可点击筛选且支持关键词模糊搜索）
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={tagInput}
+                    onChange={(e) => setTagInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ',' || e.key === '，') {
+                        e.preventDefault();
+                        addTagsFromRaw(tagInput);
+                      }
+                    }}
+                    placeholder="输入标签后按回车或逗号添加，例如：2018, 2019, Nissan, JF011E, Shift Solenoid, 电磁阀"
+                    className="flex-1 bg-white border border-[#dcdcdc] rounded-[6px] px-3 py-1.5 text-[12.5px] outline-none focus:border-[#17263b]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => addTagsFromRaw(tagInput)}
+                    className="px-3.5 py-1.5 rounded-[6px] bg-[#17263b] text-white text-[12px] font-semibold cursor-pointer shrink-0"
+                  >
+                    添加标签
+                  </button>
+                </div>
+                {form.tags.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {form.tags.map((t) => (
+                      <span
+                        key={t}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11.5px] font-semibold"
+                      >
+                        <span>{t}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setForm({ ...form, tags: form.tags.filter((item) => item !== t) })
+                          }
+                          className="hover:text-red-600 cursor-pointer"
+                          aria-label={`Remove ${t}`}
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11.5px] text-[#64748b]">
+                    提示：建议给每个产品打上适配年份（如 2018、2019）、品牌/车型（如 Nissan、BMW）、波箱型号（如 JF011E、6HP21）和配件类型（如 Valve Body、Shift Solenoid），客户即可通过标签筛选或关键词搜索精准找到。
+                  </p>
+                )}
               </div>
 
               {/* Product Images */}

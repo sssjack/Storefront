@@ -15,6 +15,13 @@ function formatProduct(row) {
   const p = toPlain(row);
   const images = JSON.parse(p.images_json || '[]');
   const variants = JSON.parse(p.variants_json || '[]');
+  let tags = [];
+  try {
+    const parsed = JSON.parse(p.tags_json || '[]');
+    if (Array.isArray(parsed)) tags = parsed.map((t) => String(t).trim()).filter(Boolean);
+  } catch {
+    tags = [];
+  }
   const minVariantPrice = variants.length
     ? Math.min(...variants.map((v) => Number(v.price) || 0))
     : Number(p.base_price);
@@ -39,12 +46,38 @@ function formatProduct(row) {
     compareAtPrice: p.compare_at_price != null ? Number(p.compare_at_price) : null,
     images,
     variants,
+    tags,
     hasMultipleVariants: variants.length > 1,
     seoTitle: p.seo_title,
     seoDescription: p.seo_description,
     salesCount: p.sales_count,
     createdAt: p.created_at,
   };
+}
+
+function getPublishedTags() {
+  const rows = db.prepare("SELECT tags_json FROM products WHERE status = 'published'").all();
+  const counts = new Map();
+  for (const r of rows) {
+    try {
+      const list = JSON.parse(r.tags_json || '[]');
+      if (!Array.isArray(list)) continue;
+      const seen = new Set();
+      for (const raw of list) {
+        const tag = String(raw || '').trim();
+        if (!tag) continue;
+        const key = tag.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const existing = counts.get(key);
+        if (existing) existing.count += 1;
+        else counts.set(key, { name: tag, count: 1 });
+      }
+    } catch {
+      // ignore malformed JSON
+    }
+  }
+  return Array.from(counts.values()).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
 function getStoreSettings() {
@@ -91,8 +124,13 @@ publicRouter.get('/store/bootstrap', (_req, res) => {
   const layoutRow = db.prepare('SELECT blocks_json FROM page_layouts WHERE page_key = ?').get('home');
   const homeLayout = layoutRow ? JSON.parse(layoutRow.blocks_json) : DEFAULT_HOME_LAYOUT;
   const paypal = getPublicPayPalConfig(db);
+  const tags = getPublishedTags();
 
-  res.json({ store, categories, pages, homeLayout, paypal });
+  res.json({ store, categories, pages, homeLayout, paypal, tags });
+});
+
+publicRouter.get('/tags', (_req, res) => {
+  res.json({ items: getPublishedTags() });
 });
 
 // Public Custom Page by slug
@@ -125,6 +163,8 @@ publicRouter.get('/products', (req, res) => {
   const {
     category,
     search,
+    tag,
+    tags,
     bestseller,
     featured,
     onSale,
@@ -151,6 +191,16 @@ publicRouter.get('/products', (req, res) => {
   if (onSale === 'true' || onSale === '1') {
     where.push('p.compare_at_price IS NOT NULL AND p.compare_at_price > p.base_price');
   }
+  const rawTags = [tag, tags]
+    .filter(Boolean)
+    .flatMap((v) => String(v).split(','))
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, 8);
+  for (const t of rawTags) {
+    where.push('LOWER(p.tags_json) LIKE ?');
+    params.push(`%"${t.toLowerCase()}"%`);
+  }
   if (search && String(search).trim()) {
     const tokens = String(search)
       .trim()
@@ -160,9 +210,9 @@ publicRouter.get('/products', (req, res) => {
     for (const tok of tokens) {
       const q = `%${tok}%`;
       where.push(
-        '(p.title LIKE ? OR p.short_description LIKE ? OR p.description LIKE ? OR p.sku LIKE ? OR p.variants_json LIKE ? OR p.issuance_info LIKE ? OR c.name LIKE ?)'
+        '(p.title LIKE ? OR p.short_description LIKE ? OR p.description LIKE ? OR p.sku LIKE ? OR p.variants_json LIKE ? OR p.tags_json LIKE ? OR p.issuance_info LIKE ? OR c.name LIKE ?)'
       );
-      params.push(q, q, q, q, q, q, q);
+      params.push(q, q, q, q, q, q, q, q);
     }
   }
   if (minPrice !== undefined && minPrice !== '') {

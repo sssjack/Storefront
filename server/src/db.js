@@ -322,6 +322,12 @@ export function initDatabase() {
     );
   `);
 
+  // Safe schema migrations for existing production databases
+  const prodCols = db.prepare('PRAGMA table_info(products)').all().map((c) => c.name);
+  if (!prodCols.includes('tags_json')) {
+    db.exec("ALTER TABLE products ADD COLUMN tags_json TEXT NOT NULL DEFAULT '[]'");
+  }
+
   seedInitialData();
 }
 

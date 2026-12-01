@@ -7,12 +7,14 @@ import type {
   PublicPayPalConfig,
   CartItem,
   Product,
+  ProductTag,
 } from '../types';
 
 interface StoreContextValue {
   loading: boolean;
   store: StoreSettings | null;
   categories: Category[];
+  tags: ProductTag[];
   homeLayout: PageBlock[];
   paypal: PublicPayPalConfig | null;
   refreshBootstrap: () => Promise<void>;
@@ -42,6 +44,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [store, setStore] = useState<StoreSettings | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [tags, setTags] = useState<ProductTag[]>([]);
   const [homeLayout, setHomeLayout] = useState<PageBlock[]>([]);
   const [paypal, setPaypal] = useState<PublicPayPalConfig | null>(null);
 
@@ -70,11 +73,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const data = await apiRequest<{
         store: StoreSettings;
         categories: Category[];
+        tags?: ProductTag[];
         homeLayout: PageBlock[];
         paypal: PublicPayPalConfig;
       }>('/api/store/bootstrap');
       setStore(data.store);
       setCategories(data.categories);
+      setTags(Array.isArray(data.tags) ? data.tags : []);
       setHomeLayout(data.homeLayout);
       setPaypal(data.paypal);
     } catch (err) {
@@ -150,6 +155,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         loading,
         store,
         categories,
+        tags,
         homeLayout,
         paypal,
         refreshBootstrap,
