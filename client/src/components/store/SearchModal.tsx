@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { apiRequest } from '../../lib/api';
@@ -7,9 +7,17 @@ import type { Product } from '../../types';
 
 export function SearchModal() {
   const { searchOpen, setSearchOpen, store } = useStore();
+  const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = query.trim();
+    setSearchOpen(false);
+    navigate(q ? `/shop?search=${encodeURIComponent(q)}` : '/shop');
+  };
 
   useEffect(() => {
     if (!searchOpen) return;
@@ -40,7 +48,7 @@ export function SearchModal() {
         onClick={() => setSearchOpen(false)}
       />
       <div className="relative z-10 w-full max-w-2xl bg-[#12161e] border border-white/12 text-white rounded-[14px] shadow-2xl overflow-hidden">
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-white/10">
+        <form onSubmit={handleSubmit} className="flex items-center gap-3 px-5 py-4 border-b border-white/10">
           <Search className="w-5 h-5 text-[#f5b800]" />
           <input
             autoFocus
@@ -51,13 +59,19 @@ export function SearchModal() {
             className="flex-1 bg-transparent text-[15px] text-white outline-none placeholder:text-[#64748b]"
           />
           <button
+            type="submit"
+            className="px-3.5 py-1.5 rounded-full bg-[#f5b800] text-[#0b0d10] font-tech text-[12px] font-bold uppercase tracking-wider cursor-pointer"
+          >
+            Search
+          </button>
+          <button
             type="button"
             onClick={() => setSearchOpen(false)}
             className="w-8 h-8 rounded-full hover:bg-white/10 text-[#cbd5e1] flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
-        </div>
+        </form>
 
         <div className="p-5 max-h-[65vh] overflow-y-auto">
           <p className="font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-[#98a2b3] mb-3">

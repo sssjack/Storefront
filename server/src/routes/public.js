@@ -127,6 +127,7 @@ publicRouter.get('/products', (req, res) => {
     search,
     bestseller,
     featured,
+    onSale,
     sort = 'default',
     minPrice,
     maxPrice,
@@ -147,10 +148,22 @@ publicRouter.get('/products', (req, res) => {
   if (featured === 'true' || featured === '1') {
     where.push('p.is_featured = 1');
   }
+  if (onSale === 'true' || onSale === '1') {
+    where.push('p.compare_at_price IS NOT NULL AND p.compare_at_price > p.base_price');
+  }
   if (search && String(search).trim()) {
-    const q = `%${String(search).trim()}%`;
-    where.push('(p.title LIKE ? OR p.short_description LIKE ? OR p.sku LIKE ? OR c.name LIKE ?)');
-    params.push(q, q, q, q);
+    const tokens = String(search)
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 6);
+    for (const tok of tokens) {
+      const q = `%${tok}%`;
+      where.push(
+        '(p.title LIKE ? OR p.short_description LIKE ? OR p.description LIKE ? OR p.sku LIKE ? OR p.variants_json LIKE ? OR p.issuance_info LIKE ? OR c.name LIKE ?)'
+      );
+      params.push(q, q, q, q, q, q, q);
+    }
   }
   if (minPrice !== undefined && minPrice !== '') {
     where.push('p.base_price >= ?');

@@ -7,9 +7,13 @@ import {
   Plus,
   HelpCircle,
   Share2,
-  Truck,
   RotateCcw,
   X,
+  Info,
+  Maximize2,
+  ShieldCheck,
+  CheckCircle2,
+  MessageSquare,
 } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
 import { useStore } from '../../context/StoreContext';
@@ -31,6 +35,7 @@ export function ProductDetailPage() {
   const [qty, setQty] = useState(1);
   const [activeTab, setActiveTab] = useState<'description' | 'returns'>('description');
   const [showStickyBar, setShowStickyBar] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   // Ask a Question modal state
   const [askOpen, setAskOpen] = useState(false);
@@ -65,19 +70,21 @@ export function ProductDetailPage() {
   }, [slug]);
 
   useEffect(() => {
-    const onScroll = () => setShowStickyBar(window.scrollY > 560);
+    const onScroll = () => setShowStickyBar(window.scrollY > 620);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   if (loading) {
     return (
-      <div className="max-w-[1240px] mx-auto px-5 py-12 grid grid-cols-1 md:grid-cols-2 gap-10 animate-pulse">
-        <div className="aspect-square bg-[#12161e] border border-white/10 rounded-[12px]" />
-        <div className="space-y-4">
-          <div className="h-9 bg-[#12161e] rounded w-3/4" />
-          <div className="h-7 bg-[#12161e] rounded w-1/3" />
-          <div className="h-24 bg-[#12161e] rounded" />
+      <div className="max-w-[1320px] mx-auto px-5 py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 animate-pulse">
+        <div className="lg:col-span-7 aspect-[4/3] bg-[#12161e] border border-white/10 rounded-[12px]" />
+        <div className="lg:col-span-5 space-y-4">
+          <div className="h-8 bg-[#12161e] rounded w-5/6" />
+          <div className="h-14 bg-[#12161e] rounded" />
+          <div className="h-10 bg-[#12161e] rounded w-1/3" />
+          <div className="h-12 bg-[#12161e] rounded-full" />
+          <div className="h-12 bg-[#12161e] rounded-full" />
         </div>
       </div>
     );
@@ -107,6 +114,15 @@ export function ProductDetailPage() {
   const price = activeVariant ? Number(activeVariant.price) : Number(product.basePrice);
   const compareAt = activeVariant?.compareAtPrice ?? product.compareAtPrice;
   const stock = activeVariant?.stock ?? 99;
+  const displaySku = activeVariant?.sku || product.sku || '';
+
+  const whatsappHref = buildWhatsAppUrl(
+    `Hi AutoTransPro, I'm interested in: ${product.title}${
+      activeVariant?.name ? ` (${activeVariant.name})` : ''
+    }${displaySku ? ` [SKU: ${displaySku}]` : ''} - ${
+      typeof window !== 'undefined' ? window.location.href : ''
+    }`
+  );
 
   const handleAddToCart = (buyNow = false) => {
     addToCart(
@@ -157,247 +173,339 @@ export function ProductDetailPage() {
   };
 
   return (
-    <div className="max-w-[1240px] mx-auto px-4 md:px-6 pt-7 pb-16">
+    <div className="max-w-[1320px] mx-auto px-4 md:px-6 pt-5 pb-16">
       {/* Breadcrumb */}
-      <nav className="font-mono-tech text-[12px] text-[#64748b] uppercase tracking-wider mb-6 flex items-center flex-wrap gap-1.5">
+      <nav className="font-mono-tech text-[12px] text-[#64748b] uppercase tracking-wider mb-5 flex items-center flex-wrap gap-1.5">
         <Link to="/" className="hover:text-[#f5b800] transition-colors">
           Home
         </Link>
         <span>/</span>
+        <Link to="/shop" className="hover:text-[#f5b800] transition-colors">
+          Parts Catalog
+        </Link>
         {product.categorySlug && (
           <>
+            <span>/</span>
             <Link
               to={`/collections/${product.categorySlug}`}
               className="hover:text-[#f5b800] transition-colors"
             >
               {product.categoryName}
             </Link>
-            <span>/</span>
           </>
         )}
-        <span className="text-[#cbd5e1]">{product.title}</span>
+        <span>/</span>
+        <span className="text-[#cbd5e1] truncate max-w-[260px] sm:max-w-md">{product.title}</span>
       </nav>
 
-      {/* 2-Column Main Buy Box */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
-        {/* Left: Vertical Thumbnail Strip + Large 1:1 Image */}
-        <div className="flex flex-col-reverse sm:flex-row gap-3">
-          {images.length > 1 && (
-            <div className="flex sm:flex-col gap-2.5 overflow-x-auto sm:w-[76px] shrink-0">
+      {/* eBay Motors Asymmetric 2-Column Layout (Left Gallery + Right Buy Box) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-9 items-start">
+        {/* LEFT COLUMN: Fitment Banner + Vertical Thumbnail Rail + Main Photo Stage */}
+        <div className="lg:col-span-7 space-y-3.5">
+          {/* Top Fitment Confirmation Notice (matching Image 2) */}
+          <div className="bg-[#12161e] border border-white/10 rounded-[10px] px-4 py-2.5 flex items-center gap-2.5 text-[12.5px] text-[#cbd5e1]">
+            <Info className="w-4 h-4 text-[#38bdf8] shrink-0" />
+            <span>
+              Check the item description &amp; OEM part number below to confirm fitment for your
+              vehicle.
+            </span>
+          </div>
+
+          {/* Vertical Thumbnails + Main Image Stage */}
+          <div className="flex flex-col-reverse sm:flex-row gap-3">
+            {/* Vertical Thumbnail Strip */}
+            <div className="flex sm:flex-col gap-2.5 overflow-x-auto sm:overflow-y-auto sm:max-h-[540px] sm:w-[78px] shrink-0">
               {images.map((img, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => setActiveImageIdx(idx)}
-                  className={`w-[68px] h-[68px] rounded-[8px] overflow-hidden bg-[#181d27] border shrink-0 cursor-pointer ${
+                  className={`w-[68px] h-[68px] sm:w-[74px] sm:h-[74px] rounded-[8px] overflow-hidden bg-[#181d27] border-2 shrink-0 transition-all cursor-pointer ${
                     idx === activeImageIdx
-                      ? 'border-[#f5b800] ring-1 ring-[#f5b800]'
-                      : 'border-white/12 hover:border-white/30'
+                      ? 'border-[#f5b800] shadow-[0_0_12px_rgba(245,184,0,0.25)]'
+                      : 'border-white/10 hover:border-white/35 opacity-80 hover:opacity-100'
                   }`}
                 >
                   <img src={img} alt="" className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
-          )}
 
-          <div className="relative flex-1 aspect-square bg-[#12161e] rounded-[12px] overflow-hidden border border-white/10">
-            <img
-              src={images[activeImageIdx % images.length]}
-              alt={product.title}
-              className="w-full h-full object-cover"
-            />
-            {images.length > 1 && (
-              <>
+            {/* Large Main Image Stage */}
+            <div className="relative flex-1 aspect-square sm:aspect-[1/1] bg-[#12161e] rounded-[12px] overflow-hidden border border-white/10">
+              <img
+                src={images[activeImageIdx % images.length]}
+                alt={product.title}
+                onClick={() => setLightboxOpen(true)}
+                className="w-full h-full object-contain bg-[#161b25] cursor-zoom-in"
+              />
+
+              {/* Top-right Expand & Share floating circular controls */}
+              <div className="absolute top-3.5 right-3.5 flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setActiveImageIdx((i) => (i - 1 + images.length) % images.length)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#0b0d10]/75 border border-white/15 hover:border-[#f5b800] hover:text-[#f5b800] text-white flex items-center justify-center cursor-pointer"
+                  onClick={() => setLightboxOpen(true)}
+                  title="Zoom image"
+                  aria-label="Zoom image"
+                  className="w-9 h-9 rounded-full bg-[#0b0d10]/80 border border-white/15 hover:border-[#f5b800] hover:text-[#f5b800] text-white flex items-center justify-center transition-colors cursor-pointer"
                 >
-                  <ChevronLeft className="w-5 h-5" />
+                  <Maximize2 className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveImageIdx((i) => (i + 1) % images.length)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#0b0d10]/75 border border-white/15 hover:border-[#f5b800] hover:text-[#f5b800] text-white flex items-center justify-center cursor-pointer"
+                  onClick={handleShare}
+                  title="Share link"
+                  aria-label="Share link"
+                  className="w-9 h-9 rounded-full bg-[#0b0d10]/80 border border-white/15 hover:border-[#f5b800] hover:text-[#f5b800] text-white flex items-center justify-center transition-colors cursor-pointer"
                 >
-                  <ChevronRight className="w-5 h-5" />
+                  <Share2 className="w-4 h-4" />
                 </button>
-              </>
-            )}
+              </div>
+
+              {/* Prev / Next Chevrons */}
+              {images.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setActiveImageIdx((i) => (i - 1 + images.length) % images.length)}
+                    aria-label="Previous image"
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#0b0d10]/80 border border-white/15 hover:border-[#f5b800] hover:text-[#f5b800] text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveImageIdx((i) => (i + 1) % images.length)}
+                    aria-label="Next image"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#0b0d10]/80 border border-white/15 hover:border-[#f5b800] hover:text-[#f5b800] text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Bottom Utility Bar under Gallery (matching Image 2) */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-[12.5px] text-[#98a2b3]">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setAskOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-white/15 bg-[#12161e] hover:border-[#f5b800] hover:text-white transition-colors cursor-pointer"
+              >
+                <HelpCircle className="w-3.5 h-3.5 text-[#f5b800]" />
+                <span>Ask a technical question</span>
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={handleShare}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-white/15 bg-[#12161e] hover:border-[#f5b800] hover:text-white transition-colors cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5 text-[#f5b800]" />
+              <span>Share</span>
+            </button>
           </div>
         </div>
 
-        {/* Right: Product Info & Buy Box */}
-        <div>
-          <h1 className="font-display text-[32px] md:text-[40px] font-bold uppercase text-white leading-tight tracking-wide">
-            {product.title}
-          </h1>
-
-          {/* Price */}
-          <div className="flex items-baseline gap-3 mt-3 font-mono-tech">
-            {compareAt != null && Number(compareAt) > price && (
-              <del className="text-[20px] text-[#64748b] font-normal">
-                {currency}
-                {Number(compareAt).toFixed(2)}
-              </del>
-            )}
-            <span className="text-[30px] font-bold text-[#f5b800]">
-              {currency}
-              {price.toFixed(2)}
-            </span>
+        {/* RIGHT COLUMN: eBay Motors Structured Buy Box */}
+        <div className="lg:col-span-5 space-y-5">
+          {/* Title */}
+          <div>
+            <h1 className="text-[22px] md:text-[26px] font-bold text-white leading-snug">
+              {product.title}
+            </h1>
           </div>
 
-          {product.shortDescription && (
-            <p className="text-[14.5px] text-[#98a2b3] mt-3 leading-relaxed">
-              {product.shortDescription}
-            </p>
-          )}
-
-          {/* Variant / Spec Swatches */}
-          {variants.length > 0 && (
-            <div className="mt-6">
-              <p className="text-[13.5px] font-semibold text-white mb-2.5">
-                Specification:{' '}
-                <span className="font-normal text-[#f5b800]">{activeVariant?.name}</span>
-              </p>
-              <div className="flex flex-wrap gap-2.5">
-                {variants.map((v, idx) => {
-                  const active = idx === selectedVariantIdx;
-                  return (
-                    <button
-                      key={v.id || v.name}
-                      type="button"
-                      onClick={() => setSelectedVariantIdx(idx)}
-                      className={`px-4 py-2 rounded-full text-[13px] font-medium border transition-all cursor-pointer ${
-                        active
-                          ? 'bg-[#f5b800] text-[#0b0d10] border-[#f5b800] font-bold'
-                          : 'bg-[#12161e] text-[#cbd5e1] border-white/15 hover:border-[#f5b800]'
-                      }`}
-                    >
-                      {v.name}
-                    </button>
-                  );
-                })}
+          {/* Seller / Official Store Card (matching Image 2 seller row) */}
+          <div className="bg-[#12161e] border border-white/10 rounded-[12px] p-3.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-full bg-[#f5b800]/15 border border-[#f5b800]/40 flex items-center justify-center text-[#f5b800] shrink-0">
+                <ShieldCheck className="w-5 h-5" />
               </div>
-              <p className="font-mono-tech text-[12px] text-[#98a2b3] mt-2.5">
-                {stock > 0 ? (
-                  <span className="text-emerald-400 font-medium">In stock ({stock} units)</span>
-                ) : (
-                  <span className="text-red-400 font-medium">Out of stock</span>
-                )}
-                {activeVariant?.sku && <span className="ml-3">SKU: {activeVariant.sku}</span>}
-              </p>
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-semibold text-white truncate">
+                  {store?.name || 'AutoTransPro'} Official
+                </p>
+                <p className="text-[12px] text-[#98a2b3] flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span>100% Verified OEM Quality</span>
+                </p>
+              </div>
             </div>
-          )}
-
-          {/* Quantity Stepper */}
-          <div className="mt-5">
-            <p className="text-[13.5px] font-semibold text-white mb-2">Quantity</p>
-            <div className="inline-flex items-center bg-[#12161e] border border-white/12 rounded-full px-2.5 py-1.5">
-              <button
-                type="button"
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
-                className="w-8 h-8 flex items-center justify-center text-[#cbd5e1] hover:text-[#f5b800] cursor-pointer"
-              >
-                <Minus className="w-4 h-4" />
-              </button>
-              <span className="w-10 text-center font-mono-tech text-[14.5px] font-semibold text-white">
-                {qty}
-              </span>
-              <button
-                type="button"
-                onClick={() => setQty((q) => Math.min(Math.max(1, stock), q + 1))}
-                className="w-8 h-8 flex items-center justify-center text-[#cbd5e1] hover:text-[#f5b800] cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Stacked Full-Width Pill Buttons */}
-          <div className="mt-6 space-y-3">
             <button
               type="button"
-              disabled={stock <= 0}
-              onClick={() => handleAddToCart(false)}
-              className="w-full py-3.5 rounded-full bg-[#f5b800] hover:bg-[#ffcc29] disabled:bg-neutral-700 disabled:text-neutral-400 text-[#0b0d10] font-tech text-[14.5px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
+              onClick={() => setAskOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/15 hover:border-[#f5b800] text-[12px] font-semibold text-white hover:text-[#f5b800] shrink-0 transition-colors cursor-pointer"
             >
-              Add to Cart – {currency}
-              {(price * qty).toFixed(2)}
+              <MessageSquare className="w-3.5 h-3.5" />
+              <span>Contact</span>
             </button>
+          </div>
+
+          {/* Prominent Price Block */}
+          <div className="pb-4 border-b border-white/10">
+            <div className="flex items-baseline gap-3 font-mono-tech">
+              <span className="text-[13px] font-semibold text-[#98a2b3] uppercase">US</span>
+              <span className="text-[30px] font-bold text-[#f5b800] leading-none">
+                {currency}
+                {price.toFixed(2)}
+              </span>
+              {compareAt != null && Number(compareAt) > price && (
+                <del className="text-[16px] text-[#64748b] font-normal">
+                  {currency}
+                  {Number(compareAt).toFixed(2)}
+                </del>
+              )}
+            </div>
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[#cbd5e1]">
+              <span>
+                Condition: <strong className="text-white">Brand New (OEM Grade)</strong>
+              </span>
+              {displaySku && (
+                <span className="font-mono-tech text-[12px] text-[#98a2b3]">
+                  SKU: <strong className="text-white">{displaySku}</strong>
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Variant Selector + Quantity */}
+          <div className="space-y-4">
+            {variants.length > 0 && (
+              <div>
+                <p className="text-[13px] font-semibold text-[#cbd5e1] mb-2">
+                  Specification:{' '}
+                  <span className="text-[#f5b800] font-semibold">{activeVariant?.name}</span>
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {variants.map((v, idx) => {
+                    const active = idx === selectedVariantIdx;
+                    return (
+                      <button
+                        key={v.id || v.name}
+                        type="button"
+                        onClick={() => setSelectedVariantIdx(idx)}
+                        className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-medium border transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#f5b800] text-[#0b0d10] border-[#f5b800] font-bold'
+                            : 'bg-[#12161e] text-[#cbd5e1] border-white/15 hover:border-[#f5b800]'
+                        }`}
+                      >
+                        {v.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="text-[13px] font-semibold text-[#cbd5e1]">Quantity:</span>
+                <div className="inline-flex items-center bg-[#12161e] border border-white/15 rounded-full px-2 py-1">
+                  <button
+                    type="button"
+                    onClick={() => setQty((q) => Math.max(1, q - 1))}
+                    className="w-7 h-7 flex items-center justify-center text-[#cbd5e1] hover:text-[#f5b800] cursor-pointer"
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="w-8 text-center font-mono-tech text-[13.5px] font-semibold text-white">
+                    {qty}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQty((q) => Math.min(Math.max(1, stock), q + 1))}
+                    className="w-7 h-7 flex items-center justify-center text-[#cbd5e1] hover:text-[#f5b800] cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+              <span className="font-mono-tech text-[12px]">
+                {stock > 0 ? (
+                  <span className="text-emerald-400">{stock} available</span>
+                ) : (
+                  <span className="text-red-400">Out of stock</span>
+                )}
+              </span>
+            </div>
+          </div>
+
+          {/* 3 Stacked Full-Width Pill Action Buttons (matching Image 2!) */}
+          <div className="space-y-2.5 pt-1">
             <button
               type="button"
               disabled={stock <= 0}
               onClick={() => handleAddToCart(true)}
-              className="w-full py-3.5 rounded-full bg-white hover:bg-[#e2e8f0] disabled:bg-neutral-700 text-[#0b0d10] font-tech text-[14.5px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
+              className="w-full py-3.5 rounded-full bg-[#f5b800] hover:bg-[#ffcc29] disabled:bg-neutral-700 disabled:text-neutral-400 text-[#0b0d10] font-tech text-[14.5px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
             >
-              Buy Now with PayPal
+              Buy It Now
+            </button>
+            <button
+              type="button"
+              disabled={stock <= 0}
+              onClick={() => handleAddToCart(false)}
+              className="w-full py-3.5 rounded-full border border-white/25 hover:border-[#f5b800] hover:text-[#f5b800] disabled:opacity-50 text-white font-tech text-[14px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
+            >
+              Add to Cart – {currency}
+              {(price * qty).toFixed(2)}
             </button>
             <a
-              href={buildWhatsAppUrl(
-                `Hi AutoTransPro, I'm interested in: ${product.title}${
-                  activeVariant?.name ? ` (${activeVariant.name})` : ''
-                }${activeVariant?.sku ? ` [SKU: ${activeVariant.sku}]` : ''} - ${
-                  typeof window !== 'undefined' ? window.location.href : ''
-                }`
-              )}
+              href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full py-3.5 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-tech text-[14px] font-bold uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-full bg-[#25D366]/15 border border-[#25D366]/50 text-[#25D366] hover:bg-[#25D366] hover:text-white font-tech text-[14px] font-bold uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-2"
             >
               <WhatsAppIcon className="w-5 h-5" />
               <span>Inquire on WhatsApp</span>
             </a>
           </div>
 
-          {/* Utility Row: Ask a question & Share */}
-          <div className="flex items-center gap-6 mt-5 pt-4 border-t border-white/10 text-[13px] font-medium text-[#cbd5e1]">
-            <button
-              type="button"
-              onClick={() => setAskOpen(true)}
-              className="inline-flex items-center gap-1.5 hover:text-[#f5b800] cursor-pointer"
-            >
-              <HelpCircle className="w-4 h-4 text-[#f5b800]" />
-              <span>Ask a technical question</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleShare}
-              className="inline-flex items-center gap-1.5 hover:text-[#f5b800] cursor-pointer"
-            >
-              <Share2 className="w-4 h-4 text-[#f5b800]" />
-              <span>Share</span>
-            </button>
-          </div>
-
-          {/* Two Bordered Trust Boxes */}
-          <div className="mt-5 space-y-3">
-            <div className="bg-[#12161e] border border-white/10 rounded-[10px] px-5 py-4 text-center">
-              <Truck className="w-5 h-5 mx-auto text-[#f5b800] mb-1.5" />
-              <p className="text-[13px] text-[#cbd5e1]">
-                Express Worldwide Dispatch: <strong className="text-white">Tracked Priority Shipping</strong>
-              </p>
-            </div>
-            <div className="bg-[#12161e] border border-white/10 rounded-[10px] px-5 py-4 text-center">
-              <RotateCcw className="w-5 h-5 mx-auto text-[#f5b800] mb-1.5" />
-              <p className="text-[13px] text-[#cbd5e1]">
-                <strong className="text-white">30-Day Return &amp; Quality Warranty</strong> on all unused OEM-spec parts
-              </p>
-            </div>
-          </div>
-
-          {/* Guaranteed Safe Checkout */}
-          <div className="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2">
-            <span className="text-[12.5px] font-semibold text-[#98a2b3]">
-              Guaranteed Safe Checkout
+          {/* Breathe Easy Returns Callout (matching Image 2) */}
+          <div className="bg-[#12161e] border border-white/10 rounded-[10px] px-4 py-3 flex items-center gap-3 text-[13px] text-[#cbd5e1]">
+            <RotateCcw className="w-4 h-4 text-[#f5b800] shrink-0" />
+            <span>
+              <strong className="text-white">Breathe easy.</strong> 30-day returns &amp; OEM quality
+              warranty accepted.
             </span>
-            <PaymentBadges />
+          </div>
+
+          {/* Structured Shipping, Returns, and Payments Section (matching Image 2) */}
+          <div className="bg-[#12161e] border border-white/10 rounded-[12px] p-4 space-y-3 text-[13px]">
+            <h3 className="font-tech text-[13.5px] font-bold uppercase tracking-wider text-white">
+              Shipping, returns, and payments
+            </h3>
+            <div className="grid grid-cols-[84px_1fr] gap-y-2.5 gap-x-3 text-[#98a2b3]">
+              <span className="text-[#cbd5e1] font-medium">Shipping:</span>
+              <div>
+                <p className="text-white font-medium">Tracked Worldwide Dispatch</p>
+                <p className="text-[12px] text-[#98a2b3]">
+                  Express air &amp; international courier · Free shipping over {currency}
+                  {Number(store?.freeShippingThreshold ?? 49.99).toFixed(2)}
+                </p>
+              </div>
+
+              <span className="text-[#cbd5e1] font-medium">Returns:</span>
+              <div>
+                <p className="text-white">30 days return window</p>
+                <p className="text-[12px] text-[#98a2b3]">
+                  Unused parts in original packaging qualify for refund or replacement.
+                </p>
+              </div>
+
+              <span className="text-[#cbd5e1] font-medium">Payments:</span>
+              <div>
+                <PaymentBadges />
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Below the Fold: Description & Return Policies Tabs */}
+      {/* Below the Fold: Technical Description & Warranty Tabs */}
       <div className="mt-14 border-t border-white/10">
         <div className="flex items-center gap-8 border-b border-white/10">
           <button
@@ -409,7 +517,7 @@ export function ProductDetailPage() {
                 : 'border-transparent text-[#98a2b3] hover:text-white'
             }`}
           >
-            Technical Description
+            Item Description &amp; Specs
           </button>
           <button
             type="button"
@@ -420,27 +528,35 @@ export function ProductDetailPage() {
                 : 'border-transparent text-[#98a2b3] hover:text-white'
             }`}
           >
-            Warranty &amp; Returns
+            Shipping &amp; Return Policy
           </button>
         </div>
 
-        <div className="py-7 max-w-3xl text-[14.5px] text-[#cbd5e1] leading-[1.85] space-y-4">
+        <div className="py-7 max-w-4xl text-[14.5px] text-[#cbd5e1] leading-[1.85] space-y-4">
           {activeTab === 'description' ? (
             <>
               {(product.description || product.shortDescription).split('\n\n').map((para, i) => (
                 <p key={i}>{para}</p>
               ))}
-              {(product.issuanceInfo || product.originInfo) && (
-                <div className="pt-3 border-t border-white/10 text-[13.5px] space-y-1 text-[#cbd5e1]">
+              {(product.issuanceInfo || product.originInfo || displaySku) && (
+                <div className="pt-4 mt-4 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13.5px]">
+                  {displaySku && (
+                    <div className="bg-[#12161e] border border-white/10 rounded-[8px] px-4 py-2.5">
+                      <span className="text-[#98a2b3]">SKU / Part No.: </span>
+                      <strong className="font-mono-tech text-white">{displaySku}</strong>
+                    </div>
+                  )}
                   {product.issuanceInfo && (
-                    <p>
-                      <strong className="text-white">Specification / Series:</strong> {product.issuanceInfo}
-                    </p>
+                    <div className="bg-[#12161e] border border-white/10 rounded-[8px] px-4 py-2.5">
+                      <span className="text-[#98a2b3]">Series / Spec: </span>
+                      <strong className="text-white">{product.issuanceInfo}</strong>
+                    </div>
                   )}
                   {product.originInfo && (
-                    <p>
-                      <strong className="text-white">Origin:</strong> {product.originInfo}
-                    </p>
+                    <div className="bg-[#12161e] border border-white/10 rounded-[8px] px-4 py-2.5">
+                      <span className="text-[#98a2b3]">Origin: </span>
+                      <strong className="text-white">{product.originInfo}</strong>
+                    </div>
                   )}
                 </div>
               )}
@@ -479,7 +595,7 @@ export function ProductDetailPage() {
       {/* Sticky Bottom Add-to-Cart Bar */}
       {showStickyBar && (
         <div className="hidden md:block fixed bottom-0 inset-x-0 z-30 bg-[#11151d]/95 backdrop-blur border-t border-white/10 shadow-[0_-4px_24px_rgba(0,0,0,0.45)]">
-          <div className="max-w-[1240px] mx-auto px-6 py-3 flex items-center justify-between gap-4">
+          <div className="max-w-[1320px] mx-auto px-6 py-3 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <img
                 src={images[0]}
@@ -494,20 +610,41 @@ export function ProductDetailPage() {
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => handleAddToCart(false)}
-              className="px-7 py-2.5 rounded-full bg-[#f5b800] hover:bg-[#ffcc29] text-[#0b0d10] font-tech text-[13px] font-bold uppercase tracking-wider shrink-0 cursor-pointer"
-            >
-              Add to Cart
-            </button>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleAddToCart(false)}
+                className="px-6 py-2.5 rounded-full bg-[#f5b800] hover:bg-[#ffcc29] text-[#0b0d10] font-tech text-[13px] font-bold uppercase tracking-wider cursor-pointer"
+              >
+                Add to Cart
+              </button>
+            </div>
           </div>
+        </div>
+      )}
+
+      {/* Image Lightbox Modal */}
+      {lightboxOpen && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/90 backdrop-blur-xs">
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(false)}
+            className="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/10 hover:bg-[#f5b800] hover:text-[#0b0d10] text-white flex items-center justify-center cursor-pointer"
+            aria-label="Close zoom"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <img
+            src={images[activeImageIdx % images.length]}
+            alt={product.title}
+            className="max-w-[92vw] max-h-[86vh] object-contain rounded-[10px]"
+          />
         </div>
       )}
 
       {/* Ask a Question Modal */}
       {askOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
           <div
             className="fixed inset-0 bg-black/75 backdrop-blur-xs"
             onClick={() => setAskOpen(false)}

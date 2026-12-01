@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search,
   ShoppingBag,
@@ -29,12 +29,29 @@ import {
 export function StoreLayout() {
   const { store, categories, cartCount, setCartOpen, setSearchOpen, toast, showToast } = useStore();
   const location = useLocation();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [announceIdx, setAnnounceIdx] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [submittingNews, setSubmittingNews] = useState(false);
   const [showBackTop, setShowBackTop] = useState(false);
+  const [headerQuery, setHeaderQuery] = useState(searchParams.get('search') || '');
+  const [headerCategory, setHeaderCategory] = useState('');
+
+  useEffect(() => {
+    setHeaderQuery(searchParams.get('search') || '');
+  }, [searchParams]);
+
+  const handleHeaderSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = headerQuery.trim();
+    const basePath = headerCategory ? `/collections/${headerCategory}` : '/shop';
+    const qs = new URLSearchParams();
+    if (q) qs.set('search', q);
+    navigate(qs.toString() ? `${basePath}?${qs.toString()}` : basePath);
+  };
 
   const announcements = store?.announcements?.length
     ? store.announcements
@@ -130,26 +147,122 @@ export function StoreLayout() {
         </div>
       </div>
 
-      {/* Main Sticky Header (Dark Precision Carbon) */}
-      <header className="sticky top-0 z-40 bg-[#0b0d10]/92 backdrop-blur-md border-b border-white/10">
-        <div className="max-w-[1360px] mx-auto px-4 md:px-6 h-[74px] flex items-center justify-between gap-4">
-          {/* Left: Mobile menu button + Desktop Logo */}
-          <div className="flex items-center gap-3">
+      {/* Main Sticky Header (Dark Precision Carbon + eBay-style Search Bar) */}
+      <header className="sticky top-0 z-40 bg-[#0b0d10]/95 backdrop-blur-md border-b border-white/10">
+        {/* Top Row: Logo + Prominent Global Fuzzy Search Bar + Utility Icons */}
+        <div className="max-w-[1360px] mx-auto px-4 md:px-6 h-[68px] flex items-center justify-between gap-3 md:gap-5">
+          {/* Left: Mobile menu button + Logo */}
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden w-10 h-10 flex items-center justify-center text-white hover:text-[#f5b800]"
+              className="lg:hidden w-9 h-9 flex items-center justify-center text-white hover:text-[#f5b800]"
               aria-label="Open menu"
             >
               <Menu className="w-6 h-6" />
             </button>
             <Link to="/" className="shrink-0">
-              <BrandLogo name={store?.name} logoUrl={store?.logoUrl} dark />
+              <BrandLogo name={store?.name} logoUrl={store?.logoUrl} dark compact />
             </Link>
           </div>
 
-          {/* Center: Desktop Navigation (Clean uppercase with active underline like reference) */}
-          <nav className="hidden lg:flex items-center gap-8 font-tech text-[14px] font-semibold tracking-[0.07em] uppercase text-[#cbd5e1]">
+          {/* Center: Prominent eBay-style Fuzzy Search Bar (Desktop/Tablet) */}
+          <form
+            onSubmit={handleHeaderSearch}
+            className="hidden sm:flex flex-1 max-w-[760px] items-center gap-2"
+          >
+            <div className="flex flex-1 items-center bg-[#12161e] border border-white/18 focus-within:border-[#f5b800] rounded-full overflow-hidden h-[42px] pl-4 pr-1 transition-colors">
+              <Search className="w-4 h-4 text-[#98a2b3] shrink-0 mr-2.5" />
+              <input
+                type="text"
+                value={headerQuery}
+                onChange={(e) => setHeaderQuery(e.target.value)}
+                placeholder="Search parts, OEM codes, models (e.g. JF011E, 6HP21, solenoid)..."
+                className="flex-1 min-w-0 bg-transparent text-[13.5px] text-white placeholder:text-[#64748b] outline-none"
+              />
+              {headerQuery && (
+                <button
+                  type="button"
+                  onClick={() => setHeaderQuery('')}
+                  className="w-6 h-6 rounded-full flex items-center justify-center text-[#98a2b3] hover:text-white mr-1 cursor-pointer"
+                  aria-label="Clear search"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+              <div className="hidden md:flex items-center border-l border-white/12 pl-2.5 pr-1 h-6">
+                <select
+                  value={headerCategory}
+                  onChange={(e) => setHeaderCategory(e.target.value)}
+                  aria-label="Category"
+                  className="bg-[#12161e] text-[#cbd5e1] text-[12.5px] outline-none cursor-pointer pr-1 max-w-[140px]"
+                >
+                  <option value="">All Categories</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.slug}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <button
+              type="submit"
+              className="h-[42px] px-6 rounded-full bg-[#f5b800] hover:bg-[#ffcc29] text-[#0b0d10] font-tech text-[13px] font-bold uppercase tracking-wider shrink-0 transition-colors cursor-pointer"
+            >
+              Search
+            </button>
+          </form>
+
+          {/* Right: Utility Icons (No top WhatsApp) */}
+          <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="sm:hidden w-9 h-9 rounded-full flex items-center justify-center text-[#cbd5e1] hover:text-[#f5b800] hover:bg-white/8 transition-colors cursor-pointer"
+              aria-label="Search"
+              title="Search Parts"
+            >
+              <Search className="w-[19px] h-[19px]" />
+            </button>
+
+            <Link
+              to="/track-order"
+              className="hidden sm:flex w-9 h-9 rounded-full items-center justify-center text-[#cbd5e1] hover:text-[#f5b800] hover:bg-white/8 transition-colors"
+              aria-label="Track Order"
+              title="Track Order"
+            >
+              <Package className="w-[19px] h-[19px]" />
+            </Link>
+
+            <Link
+              to="/admin"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/15 hover:border-[#f5b800] text-[11.5px] font-tech font-semibold uppercase tracking-wider text-[#e2e8f0] hover:text-[#f5b800] bg-white/5 transition-colors"
+              title="Open Store Admin Panel"
+            >
+              <Settings2 className="w-3.5 h-3.5" />
+              <span>Admin</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setCartOpen(true)}
+              className="relative w-9 h-9 rounded-full flex items-center justify-center text-[#cbd5e1] hover:text-[#f5b800] hover:bg-white/8 transition-colors cursor-pointer"
+              aria-label="Shopping Cart"
+            >
+              <ShoppingBag className="w-[20px] h-[20px]" />
+              {cartCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#f5b800] text-[#0b0d10] font-mono-tech text-[10.5px] font-bold flex items-center justify-center leading-none">
+                  {cartCount}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Secondary Compact Nav Bar (Desktop) */}
+        <div className="hidden lg:block border-t border-white/8 bg-[#0e1117]">
+          <nav className="max-w-[1360px] mx-auto px-6 h-[42px] flex items-center justify-center gap-8 font-tech text-[13px] font-semibold tracking-[0.07em] uppercase text-[#cbd5e1]">
             {navItems.map((item) => {
               if (item.type === 'categories_dropdown') {
                 return (
@@ -167,7 +280,7 @@ export function StoreLayout() {
                       <ChevronDown className="w-3.5 h-3.5 text-[#f5b800]" />
                     </Link>
                     {dropdownOpen && (
-                      <div className="absolute left-0 top-full pt-2 w-64 z-50">
+                      <div className="absolute left-0 top-full pt-1 w-64 z-50">
                         <div className="bg-[#12161e] border border-white/12 rounded-[10px] shadow-2xl py-2 normal-case tracking-normal">
                           <Link
                             to="/shop"
@@ -230,67 +343,6 @@ export function StoreLayout() {
               );
             })}
           </nav>
-
-          {/* Right: Utility Icons */}
-          <div className="flex items-center gap-1.5 md:gap-2.5">
-            <a
-              href={buildWhatsAppUrl(
-                `Hi AutoTransPro, I'm browsing ${
-                  typeof window !== 'undefined' ? window.location.href : 'your store'
-                } and would like to inquire.`
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-[#25D366]/15 border border-[#25D366]/45 text-[#25D366] hover:bg-[#25D366] hover:text-white text-[11.5px] font-tech font-bold uppercase tracking-wider transition-colors"
-              title={`WhatsApp: ${DEFAULT_WHATSAPP_DISPLAY}`}
-              aria-label="Chat on WhatsApp"
-            >
-              <WhatsAppIcon className="w-4 h-4 shrink-0" />
-              <span className="hidden md:inline">WhatsApp</span>
-            </a>
-
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              className="w-9 h-9 rounded-full flex items-center justify-center text-[#cbd5e1] hover:text-[#f5b800] hover:bg-white/8 transition-colors cursor-pointer"
-              aria-label="Search"
-              title="Search Parts"
-            >
-              <Search className="w-[19px] h-[19px]" />
-            </button>
-
-            <Link
-              to="/track-order"
-              className="hidden sm:flex w-9 h-9 rounded-full items-center justify-center text-[#cbd5e1] hover:text-[#f5b800] hover:bg-white/8 transition-colors"
-              aria-label="Track Order"
-              title="Track Order"
-            >
-              <Package className="w-[19px] h-[19px]" />
-            </Link>
-
-            <Link
-              to="/admin"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/15 hover:border-[#f5b800] text-[11.5px] font-tech font-semibold uppercase tracking-wider text-[#e2e8f0] hover:text-[#f5b800] bg-white/5 transition-colors"
-              title="Open Store Admin Panel"
-            >
-              <Settings2 className="w-3.5 h-3.5" />
-              <span>Admin</span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => setCartOpen(true)}
-              className="relative w-9 h-9 rounded-full flex items-center justify-center text-[#cbd5e1] hover:text-[#f5b800] hover:bg-white/8 transition-colors cursor-pointer"
-              aria-label="Shopping Cart"
-            >
-              <ShoppingBag className="w-[20px] h-[20px]" />
-              {cartCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#f5b800] text-[#0b0d10] font-mono-tech text-[10.5px] font-bold flex items-center justify-center leading-none">
-                  {cartCount}
-                </span>
-              )}
-            </button>
-          </div>
         </div>
       </header>
 

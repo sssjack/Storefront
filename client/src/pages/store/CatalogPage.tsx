@@ -1,24 +1,49 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import {
+  LayoutGrid,
+  List,
+  SlidersHorizontal,
+  X,
+  Eye,
+  ShoppingCart,
+  ShieldCheck,
+  Truck,
+} from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { apiRequest } from '../../lib/api';
 import { ProductCard } from '../../components/store/ProductCard';
+import { WhatsAppIcon, buildWhatsAppUrl } from '../../components/store/WhatsAppButton';
 import type { Product } from '../../types';
 
 export function CatalogPage() {
   const { slug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { categories } = useStore();
+  const { categories, addToCart, setQuickViewProduct, store } = useStore();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const sort = searchParams.get('sort') || 'default';
   const bestseller = searchParams.get('bestseller') === 'true';
+  const onSale = searchParams.get('onSale') === 'true';
   const search = searchParams.get('search') || '';
+  const minPrice = searchParams.get('minPrice') || '';
+  const maxPrice = searchParams.get('maxPrice') || '';
+
+  const [minInput, setMinInput] = useState(minPrice);
+  const [maxInput, setMaxInput] = useState(maxPrice);
+
+  useEffect(() => {
+    setMinInput(minPrice);
+    setMaxInput(maxPrice);
+  }, [minPrice, maxPrice]);
 
   const currentCategory = slug ? categories.find((c) => c.slug === slug) : null;
+  const currency = store?.currencySymbol || '$';
 
   useEffect(() => {
     let active = true;
@@ -28,8 +53,11 @@ export function CatalogPage() {
         const qs = new URLSearchParams();
         if (slug) qs.set('category', slug);
         if (bestseller) qs.set('bestseller', 'true');
+        if (onSale) qs.set('onSale', 'true');
         if (search) qs.set('search', search);
         if (sort) qs.set('sort', sort);
+        if (minPrice) qs.set('minPrice', minPrice);
+        if (maxPrice) qs.set('maxPrice', maxPrice);
         qs.set('limit', '60');
         const data = await apiRequest<{ items: Product[]; total: number }>(
           `/api/products?${qs.toString()}`
@@ -48,129 +76,605 @@ export function CatalogPage() {
     return () => {
       active = false;
     };
-  }, [slug, bestseller, search, sort]);
+  }, [slug, bestseller, onSale, search, sort, minPrice, maxPrice]);
 
-  const pageTitle = currentCategory
-    ? currentCategory.name
-    : bestseller
-      ? 'Best Selling Parts'
-      : 'All Transmission Parts';
-
-  const handleSortChange = (nextSort: string) => {
+  const updateParam = (key: string, val: string | null) => {
     const next = new URLSearchParams(searchParams);
-    next.set('sort', nextSort);
+    if (!val) next.delete(key);
+    else next.set(key, val);
     setSearchParams(next);
   };
 
+  const applyPriceFilter = (e: React.FormEvent) => {
+    e.preventDefault();
+    const next = new URLSearchParams(searchParams);
+    if (minInput.trim()) next.set('minPrice', minInput.trim());
+    else next.delete('minPrice');
+    if (maxInput.trim()) next.set('maxPrice', maxInput.trim());
+    else next.delete('maxPrice');
+    setSearchParams(next);
+  };
+
+  const clearAllFilters = () => {
+    const next = new URLSearchParams();
+    if (search) next.set('search', search);
+    setSearchParams(next);
+  };
+
+  const hasActiveFilters = Boolean(bestseller || onSale || minPrice || maxPrice);
+
+  const pageTitle = search
+    ? `Results for "${search}"`
+    : currentCategory
+      ? currentCategory.name
+      : bestseller
+        ? 'Best Selling Parts'
+        : 'All Transmission Parts';
+
+  const handleQuickAdd = (product: Product) => {
+    const v = product.variants[0];
+    addToCart({
+      productId: product.id,
+      slug: product.slug,
+      title: product.title,
+      variantId: v?.id || '',
+      variantName: v?.name || 'Standard',
+      unitPrice: v ? Number(v.price) : Number(product.basePrice),
+      quantity: 1,
+      image: product.images[0] || '/images/hero-transmission.jpg',
+    });
+  };
+
+  const renderSidebar = () => (
+    <div className="space-y-6 text-[13.5px]">
+      {/* Category Tree */}
+      <div className="pb-5 border-b border-white/10">
+        <h3 className="font-tech text-[13px] font-bold uppercase tracking-wider text-white mb-3">
+          Category
+        </h3>
+        <ul className="space-y-1.5">
+          <li>
+            <Link
+              to={search ? `/shop?search=${encodeURIComponent(search)}` : '/shop'}
+              onClick={() => setMobileFiltersOpen(false)}
+              className={`flex items-center justify-between py-1 px-2 rounded-[6px] transition-colors ${
+                !slug
+                  ? 'bg-[#f5b800]/15 text-[#f5b800] font-semibold'
+                  : 'text-[#cbd5e1] hover:bg-white/5 hover:text-white'
+              }`}
+            >
+              <span>All Categories</span>
+            </Link>
+          </li>
+          {categories.map((cat) => (
+            <li key={cat.id}>
+              <Link
+                to={
+                  search
+                    ? `/collections/${cat.slug}?search=${encodeURIComponent(search)}`
+                    : `/collections/${cat.slug}`
+                }
+                onClick={() => setMobileFiltersOpen(false)}
+                className={`flex items-center justify-between py-1 px-2 rounded-[6px] transition-colors ${
+                  slug === cat.slug
+                    ? 'bg-[#f5b800]/15 text-[#f5b800] font-semibold'
+                    : 'text-[#98a2b3] hover:bg-white/5 hover:text-white'
+                }`}
+              >
+                <span className="truncate">{cat.name}</span>
+                <span className="font-mono-tech text-[11px] text-[#64748b] ml-2">
+                  ({cat.productCount})
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* Buying Format / Filter Checkboxes */}
+      <div className="pb-5 border-b border-white/10">
+        <h3 className="font-tech text-[13px] font-bold uppercase tracking-wider text-white mb-3">
+          Product Highlights
+        </h3>
+        <div className="space-y-2.5 text-[#cbd5e1]">
+          <label className="flex items-center gap-2.5 cursor-pointer hover:text-white">
+            <input
+              type="checkbox"
+              checked={bestseller}
+              onChange={(e) => updateParam('bestseller', e.target.checked ? 'true' : null)}
+              className="accent-[#f5b800] w-4 h-4 rounded"
+            />
+            <span>Best Sellers</span>
+          </label>
+          <label className="flex items-center gap-2.5 cursor-pointer hover:text-white">
+            <input
+              type="checkbox"
+              checked={onSale}
+              onChange={(e) => updateParam('onSale', e.target.checked ? 'true' : null)}
+              className="accent-[#f5b800] w-4 h-4 rounded"
+            />
+            <span>On Sale / Special Offer</span>
+          </label>
+        </div>
+      </div>
+
+      {/* Price Range */}
+      <div className="pb-5 border-b border-white/10">
+        <h3 className="font-tech text-[13px] font-bold uppercase tracking-wider text-white mb-3">
+          Price ({currency})
+        </h3>
+        <div className="space-y-1.5 mb-3 text-[12.5px]">
+          {[
+            { label: 'Any Price', min: '', max: '' },
+            { label: `Under ${currency}50`, min: '', max: '50' },
+            { label: `${currency}50 to ${currency}150`, min: '50', max: '150' },
+            { label: `Over ${currency}150`, min: '150', max: '' },
+          ].map((preset) => {
+            const active = minPrice === preset.min && maxPrice === preset.max;
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => {
+                  const next = new URLSearchParams(searchParams);
+                  if (preset.min) next.set('minPrice', preset.min);
+                  else next.delete('minPrice');
+                  if (preset.max) next.set('maxPrice', preset.max);
+                  else next.delete('maxPrice');
+                  setSearchParams(next);
+                }}
+                className={`block w-full text-left py-1 px-2 rounded-[6px] transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#f5b800]/15 text-[#f5b800] font-semibold'
+                    : 'text-[#98a2b3] hover:bg-white/5 hover:text-white'
+                }`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <form onSubmit={applyPriceFilter} className="flex items-center gap-1.5">
+          <input
+            type="number"
+            min="0"
+            placeholder="Min"
+            value={minInput}
+            onChange={(e) => setMinInput(e.target.value)}
+            className="w-full min-w-0 bg-[#0b0d10] border border-white/15 rounded-[6px] px-2.5 py-1.5 text-[12.5px] text-white placeholder:text-[#64748b] outline-none focus:border-[#f5b800]"
+          />
+          <span className="text-[#64748b]">–</span>
+          <input
+            type="number"
+            min="0"
+            placeholder="Max"
+            value={maxInput}
+            onChange={(e) => setMaxInput(e.target.value)}
+            className="w-full min-w-0 bg-[#0b0d10] border border-white/15 rounded-[6px] px-2.5 py-1.5 text-[12.5px] text-white placeholder:text-[#64748b] outline-none focus:border-[#f5b800]"
+          />
+          <button
+            type="submit"
+            className="px-2.5 py-1.5 rounded-[6px] bg-white/10 hover:bg-[#f5b800] hover:text-[#0b0d10] text-white text-[12px] font-semibold shrink-0 transition-colors cursor-pointer"
+          >
+            Go
+          </button>
+        </form>
+      </div>
+
+      {/* Quality Guarantee Box */}
+      <div className="bg-[#12161e] border border-white/10 rounded-[10px] p-3.5 text-[12px] text-[#98a2b3] space-y-2">
+        <div className="flex items-center gap-2 text-white font-semibold">
+          <ShieldCheck className="w-4 h-4 text-[#f5b800] shrink-0" />
+          <span>OEM Fitment Verified</span>
+        </div>
+        <p className="leading-relaxed">
+          Need help matching an OEM transmission code? Click WhatsApp anytime for fast technical
+          cross-referencing.
+        </p>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="max-w-[1320px] mx-auto px-4 md:px-6 pt-8 pb-16">
+    <div className="max-w-[1360px] mx-auto px-4 md:px-6 pt-6 pb-16">
       {/* Breadcrumb */}
-      <div className="font-mono-tech text-[12px] text-[#64748b] mb-4 flex items-center gap-1.5 uppercase tracking-wider">
+      <div className="font-mono-tech text-[12px] text-[#64748b] mb-4 flex items-center flex-wrap gap-1.5 uppercase tracking-wider">
         <Link to="/" className="hover:text-[#f5b800] transition-colors">
           Home
         </Link>
         <span>/</span>
-        <span className="text-[#cbd5e1]">{pageTitle}</span>
-      </div>
-
-      {/* Centered Tech Catalog Header */}
-      <div className="text-center max-w-2xl mx-auto mb-8">
-        <p className="font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[#f5b800] mb-2">
-          PRECISION CATALOG
-        </p>
-        <h1 className="font-display text-[36px] md:text-[46px] font-bold uppercase tracking-[0.03em] text-white">
-          {pageTitle}
-        </h1>
-        {currentCategory?.description && (
-          <p className="text-[14px] text-[#98a2b3] mt-2 leading-relaxed">
-            {currentCategory.description}
-          </p>
+        <Link to="/shop" className="hover:text-[#f5b800] transition-colors">
+          Catalog
+        </Link>
+        {currentCategory && (
+          <>
+            <span>/</span>
+            <span className="text-[#cbd5e1]">{currentCategory.name}</span>
+          </>
+        )}
+        {search && (
+          <>
+            <span>/</span>
+            <span className="text-[#f5b800]">"{search}"</span>
+          </>
         )}
       </div>
 
-      {/* Category Pills Row */}
-      <div className="flex flex-wrap items-center justify-center gap-2 mb-7">
-        <Link
-          to="/shop"
-          className={`px-4 py-1.5 rounded-full font-tech text-[12.5px] font-semibold uppercase tracking-wider border transition-colors ${
-            !slug && !bestseller
-              ? 'border-[#f5b800] text-[#0b0d10] bg-[#f5b800]'
-              : 'border-white/12 text-[#cbd5e1] bg-[#12161e] hover:border-[#f5b800] hover:text-white'
-          }`}
-        >
-          All Parts
-        </Link>
-        <Link
-          to="/shop?bestseller=true"
-          className={`px-4 py-1.5 rounded-full font-tech text-[12.5px] font-semibold uppercase tracking-wider border transition-colors ${
-            !slug && bestseller
-              ? 'border-[#f5b800] text-[#0b0d10] bg-[#f5b800]'
-              : 'border-white/12 text-[#cbd5e1] bg-[#12161e] hover:border-[#f5b800] hover:text-white'
-          }`}
-        >
-          Best Sellers
-        </Link>
-        {categories.map((cat) => (
-          <Link
-            key={cat.id}
-            to={`/collections/${cat.slug}`}
-            className={`px-4 py-1.5 rounded-full font-tech text-[12.5px] font-semibold uppercase tracking-wider border transition-colors ${
-              slug === cat.slug
-                ? 'border-[#f5b800] text-[#0b0d10] bg-[#f5b800]'
-                : 'border-white/12 text-[#cbd5e1] bg-[#12161e] hover:border-[#f5b800] hover:text-white'
-            }`}
-          >
-            {cat.name}
-          </Link>
-        ))}
+      {/* 2-Column eBay Motors Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-[248px_1fr] gap-7 items-start">
+        {/* Desktop Left Filter Sidebar */}
+        <aside className="hidden lg:block sticky top-[124px] bg-[#12161e] border border-white/10 rounded-[12px] p-5">
+          {renderSidebar()}
+        </aside>
+
+        {/* Right Main Results Column */}
+        <div className="min-w-0">
+          {/* Top Results Header (eBay style) */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
+            <div>
+              <h1 className="text-[20px] md:text-[24px] font-bold text-white leading-snug">
+                {loading ? 'Searching inventory...' : (
+                  <>
+                    <span className="font-mono-tech text-[#f5b800]">{total}</span>{' '}
+                    {search ? (
+                      <>
+                        results for <span className="text-white">"{search}"</span>
+                      </>
+                    ) : (
+                      <span>{pageTitle}</span>
+                    )}
+                  </>
+                )}
+              </h1>
+              {currentCategory?.description && !search && (
+                <p className="text-[13px] text-[#98a2b3] mt-1">{currentCategory.description}</p>
+              )}
+            </div>
+
+            {/* Mobile Filter Button */}
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(true)}
+              className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-full border border-white/15 bg-[#12161e] text-[13px] font-medium text-white self-start"
+            >
+              <SlidersHorizontal className="w-4 h-4 text-[#f5b800]" />
+              <span>Filters</span>
+            </button>
+          </div>
+
+          {/* Filter Pills + Sort + List/Grid Switcher Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 py-3.5 border-b border-white/10 mb-5">
+            {/* Quick Pills */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = new URLSearchParams(searchParams);
+                  next.delete('bestseller');
+                  next.delete('onSale');
+                  setSearchParams(next);
+                }}
+                className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold border transition-colors cursor-pointer ${
+                  !bestseller && !onSale
+                    ? 'bg-[#f5b800] text-[#0b0d10] border-[#f5b800]'
+                    : 'bg-[#12161e] text-[#cbd5e1] border-white/12 hover:border-[#f5b800]'
+                }`}
+              >
+                All Listings
+              </button>
+              <button
+                type="button"
+                onClick={() => updateParam('bestseller', bestseller ? null : 'true')}
+                className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold border transition-colors cursor-pointer ${
+                  bestseller
+                    ? 'bg-[#f5b800] text-[#0b0d10] border-[#f5b800]'
+                    : 'bg-[#12161e] text-[#cbd5e1] border-white/12 hover:border-[#f5b800]'
+                }`}
+              >
+                Best Sellers
+              </button>
+              <button
+                type="button"
+                onClick={() => updateParam('onSale', onSale ? null : 'true')}
+                className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold border transition-colors cursor-pointer ${
+                  onSale
+                    ? 'bg-[#f5b800] text-[#0b0d10] border-[#f5b800]'
+                    : 'bg-[#12161e] text-[#cbd5e1] border-white/12 hover:border-[#f5b800]'
+                }`}
+              >
+                On Sale
+              </button>
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => updateParam('search', null)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[12px] bg-white/8 text-[#e2e8f0] hover:bg-white/15 cursor-pointer"
+                >
+                  <span>Clear "{search}"</span>
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="text-[12px] text-[#f5b800] hover:underline ml-1 cursor-pointer"
+                >
+                  Reset filters
+                </button>
+              )}
+            </div>
+
+            {/* Right: Sort & View Mode */}
+            <div className="flex items-center gap-2.5 ml-auto">
+              <div className="flex items-center gap-2">
+                <label htmlFor="catalog-sort" className="text-[12.5px] text-[#98a2b3] hidden sm:inline">
+                  Sort:
+                </label>
+                <select
+                  id="catalog-sort"
+                  value={sort}
+                  onChange={(e) => updateParam('sort', e.target.value)}
+                  className="border border-white/15 rounded-full px-3.5 py-1.5 text-[12.5px] text-white bg-[#12161e] outline-none focus:border-[#f5b800] cursor-pointer"
+                >
+                  <option value="default">Best Match</option>
+                  <option value="popularity">Most Popular</option>
+                  <option value="latest">Newly Listed</option>
+                  <option value="price_asc">Price: Low to High</option>
+                  <option value="price_desc">Price: High to Low</option>
+                </select>
+              </div>
+
+              {/* List / Grid Toggle */}
+              <div className="inline-flex items-center rounded-full border border-white/15 bg-[#12161e] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('list')}
+                  title="List View"
+                  aria-label="List View"
+                  className={`p-1.5 rounded-full transition-colors cursor-pointer ${
+                    viewMode === 'list'
+                      ? 'bg-[#f5b800] text-[#0b0d10]'
+                      : 'text-[#98a2b3] hover:text-white'
+                  }`}
+                >
+                  <List className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grid')}
+                  title="Grid View"
+                  aria-label="Grid View"
+                  className={`p-1.5 rounded-full transition-colors cursor-pointer ${
+                    viewMode === 'grid'
+                      ? 'bg-[#f5b800] text-[#0b0d10]'
+                      : 'text-[#98a2b3] hover:text-white'
+                  }`}
+                >
+                  <LayoutGrid className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Results Listing */}
+          {loading ? (
+            <div className="space-y-4 animate-pulse">
+              {[1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className="h-44 bg-[#12161e] border border-white/10 rounded-[12px]"
+                />
+              ))}
+            </div>
+          ) : products.length === 0 ? (
+            <div className="text-center py-16 border border-dashed border-white/15 bg-[#12161e]/60 rounded-[12px] px-4">
+              <p className="text-[16px] font-medium text-white">No matching parts found</p>
+              <p className="text-[13.5px] text-[#98a2b3] mt-1.5">
+                Try fewer keywords, check the OEM part number, or browse all categories.
+              </p>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                <Link
+                  to="/shop"
+                  className="px-6 py-2.5 rounded-full bg-[#f5b800] text-[#0b0d10] font-tech text-[13px] font-bold uppercase tracking-wider"
+                >
+                  Browse All Parts
+                </Link>
+                <a
+                  href={buildWhatsAppUrl(
+                    `Hi AutoTransPro, I'm looking for "${search || 'transmission parts'}" but didn't find it on the site. Can you check stock?`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#25D366] text-white font-tech text-[13px] font-bold uppercase tracking-wider"
+                >
+                  <WhatsAppIcon className="w-4 h-4" />
+                  <span>Ask on WhatsApp</span>
+                </a>
+              </div>
+            </div>
+          ) : viewMode === 'grid' ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5 md:gap-4">
+              {products.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          ) : (
+            /* eBay Motors Horizontal List View */
+            <div className="space-y-4">
+              {products.map((p) => {
+                const cover = p.images[0] || '/images/hero-transmission.jpg';
+                const minP =
+                  p.minPrice ??
+                  (p.variants.length
+                    ? Math.min(...p.variants.map((v) => Number(v.price)))
+                    : Number(p.basePrice));
+                const compareAt =
+                  p.variants.length <= 1 && p.variants[0]?.compareAtPrice
+                    ? p.variants[0].compareAtPrice
+                    : p.compareAtPrice;
+                const isSale = compareAt != null && Number(compareAt) > minP;
+                const primarySku = p.sku || p.variants[0]?.sku || '';
+
+                return (
+                  <article
+                    key={p.id}
+                    className="group bg-[#12161e] border border-white/10 hover:border-[#f5b800]/50 rounded-[12px] p-3.5 sm:p-4 flex flex-col sm:flex-row gap-4 sm:gap-5 transition-all"
+                  >
+                    {/* Left Square Thumbnail */}
+                    <Link
+                      to={`/product/${p.slug}`}
+                      className="relative w-full sm:w-48 md:w-52 aspect-square rounded-[10px] overflow-hidden bg-[#181d27] border border-white/8 shrink-0 block"
+                    >
+                      <img
+                        src={cover}
+                        alt={p.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      {isSale && (
+                        <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-[#f5b800] text-[#0b0d10] font-mono-tech text-[10px] font-bold uppercase">
+                          SALE
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setQuickViewProduct(p);
+                        }}
+                        title="Quick View"
+                        className="hidden sm:flex items-center justify-center absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-[#0b0d10]/80 border border-white/15 text-white hover:bg-[#f5b800] hover:text-[#0b0d10] opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                      </button>
+                    </Link>
+
+                    {/* Middle/Right Details (eBay Motors style) */}
+                    <div className="flex-1 min-w-0 flex flex-col justify-between gap-3">
+                      <div>
+                        <Link
+                          to={`/product/${p.slug}`}
+                          className="text-[17px] md:text-[18.5px] font-semibold text-white group-hover:text-[#f5b800] leading-snug line-clamp-2 transition-colors"
+                        >
+                          {p.title}
+                        </Link>
+
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-[#98a2b3]">
+                          <span className="text-[#cbd5e1] font-medium">Brand New · OEM Grade</span>
+                          {p.categoryName && <span>· {p.categoryName}</span>}
+                          {primarySku && (
+                            <span className="font-mono-tech text-[#f5b800]/90">
+                              SKU: {primarySku}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Price + Right-side Delivery Info Grid */}
+                        <div className="mt-3 grid grid-cols-1 md:grid-cols-[1fr_auto] gap-3 items-start">
+                          <div>
+                            <div className="flex items-baseline gap-2.5 font-mono-tech">
+                              {p.variants.length > 1 && (
+                                <span className="text-[12px] text-[#98a2b3] font-normal">From</span>
+                              )}
+                              <span className="text-[22px] font-bold text-[#f5b800]">
+                                {currency}
+                                {minP.toFixed(2)}
+                              </span>
+                              {isSale && (
+                                <del className="text-[13.5px] text-[#64748b]">
+                                  {currency}
+                                  {Number(compareAt).toFixed(2)}
+                                </del>
+                              )}
+                            </div>
+
+                            <div className="mt-1.5 space-y-0.5 text-[12.5px] text-[#98a2b3]">
+                              <p className="text-[#cbd5e1]">Buy It Now · In Stock</p>
+                              <p className="inline-flex items-center gap-1.5 text-emerald-400">
+                                <Truck className="w-3.5 h-3.5" />
+                                <span>Tracked Worldwide Delivery</span>
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Short spec / description snippet */}
+                          <div className="text-[12.5px] text-[#98a2b3] md:text-right max-w-[260px]">
+                            <p className="text-white/90 font-medium">AutoTransPro Official</p>
+                            <p className="text-[#64748b] mt-0.5">Dyno-Tested · 30-Day Returns</p>
+                          </div>
+                        </div>
+
+                        {p.shortDescription && (
+                          <p className="mt-2.5 text-[13px] text-[#98a2b3] line-clamp-2 leading-relaxed">
+                            {p.shortDescription}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Bottom Action Row */}
+                      <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-white/8">
+                        <Link
+                          to={`/product/${p.slug}`}
+                          className="px-4 py-2 rounded-full bg-white hover:bg-[#f5b800] text-[#0b0d10] font-tech text-[12px] font-bold uppercase tracking-wider transition-colors"
+                        >
+                          View Details
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleQuickAdd(p)}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/20 hover:border-[#f5b800] hover:text-[#f5b800] text-white font-tech text-[12px] font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                        >
+                          <ShoppingCart className="w-3.5 h-3.5" />
+                          <span>Add to Cart</span>
+                        </button>
+                        <a
+                          href={buildWhatsAppUrl(
+                            `Hi AutoTransPro, I'm interested in: ${p.title}${
+                              primarySku ? ` [SKU: ${primarySku}]` : ''
+                            }`
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#25D366]/15 border border-[#25D366]/40 text-[#25D366] hover:bg-[#25D366] hover:text-white font-tech text-[12px] font-bold uppercase tracking-wider transition-colors"
+                        >
+                          <WhatsAppIcon className="w-3.5 h-3.5" />
+                          <span>WhatsApp</span>
+                        </a>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Horizontal Utility Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 py-3.5 border-y border-white/10 mb-7">
-        <p className="font-mono-tech text-[12.5px] text-[#98a2b3]">
-          {loading ? 'Loading inventory...' : `Showing ${total} precision items`}
-        </p>
-        <div className="flex items-center gap-2">
-          <label htmlFor="catalog-sort" className="text-[13px] text-[#98a2b3]">
-            Sort by:
-          </label>
-          <select
-            id="catalog-sort"
-            value={sort}
-            onChange={(e) => handleSortChange(e.target.value)}
-            className="border border-white/15 rounded-[6px] px-3 py-1.5 text-[13px] text-white bg-[#12161e] outline-none focus:border-[#f5b800]"
-          >
-            <option value="default">Default sorting</option>
-            <option value="popularity">Sort by popularity</option>
-            <option value="latest">Sort by latest</option>
-            <option value="price_asc">Sort by price: low to high</option>
-            <option value="price_desc">Sort by price: high to low</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Product Grid */}
-      {loading ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 animate-pulse">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="aspect-[3/4] bg-[#12161e] border border-white/10 rounded-[10px]" />
-          ))}
-        </div>
-      ) : products.length === 0 ? (
-        <div className="text-center py-16 border border-dashed border-white/15 bg-[#12161e]/50 rounded-[12px]">
-          <p className="text-[15px] text-[#98a2b3]">No parts found in this category yet.</p>
-          <Link
-            to="/shop"
-            className="inline-block mt-4 px-7 py-2.5 rounded-full bg-[#f5b800] text-[#0b0d10] font-tech text-[13px] font-bold uppercase tracking-wider"
-          >
-            Browse All Parts
-          </Link>
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 md:gap-4">
-          {products.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
+      {/* Mobile Filters Drawer */}
+      {mobileFiltersOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-black/75 backdrop-blur-xs"
+            onClick={() => setMobileFiltersOpen(false)}
+          />
+          <div className="relative z-10 w-[300px] max-w-[85vw] bg-[#11151d] border-r border-white/10 h-full flex flex-col shadow-2xl">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
+              <span className="font-tech text-[15px] font-bold uppercase tracking-wider text-white">
+                Filter Parts
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                className="w-8 h-8 flex items-center justify-center text-[#cbd5e1]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5">{renderSidebar()}</div>
+          </div>
         </div>
       )}
     </div>
