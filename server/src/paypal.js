@@ -27,7 +27,7 @@ export function getPayPalConfig(db) {
   const enabled = saved.enabled !== undefined ? Boolean(saved.enabled) : true;
   const expressCheckoutEnabled =
     saved.expressCheckoutEnabled !== undefined ? Boolean(saved.expressCheckoutEnabled) : true;
-  const brandName = (saved.brandName || storeSaved.storeName || 'AutoTransPro').trim();
+  const brandName = (saved.brandName || storeSaved.name || storeSaved.storeName || 'AutoTransPro').trim();
 
   const isConfigured = Boolean(clientId && clientSecret && (mode === 'sandbox' || mode === 'live'));
 
