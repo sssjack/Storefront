@@ -8,16 +8,26 @@ const PAYPAL_BASE_URLS = {
 export function getPayPalConfig(db) {
   const row = db.prepare('SELECT value_json FROM settings WHERE key = ?').get('paypal');
   const saved = row ? JSON.parse(row.value_json) : {};
+  const storeRow = db.prepare('SELECT value_json FROM settings WHERE key = ?').get('store');
+  const storeSaved = storeRow ? JSON.parse(storeRow.value_json) : {};
 
-  const mode = saved.mode || process.env.PAYPAL_MODE || 'demo';
-  const clientId = (saved.clientId ?? process.env.PAYPAL_CLIENT_ID ?? '').trim();
-  const clientSecret = (saved.clientSecret ?? process.env.PAYPAL_CLIENT_SECRET ?? '').trim();
-  const webhookId = (saved.webhookId ?? process.env.PAYPAL_WEBHOOK_ID ?? '').trim();
+  const envMode = (process.env.PAYPAL_MODE || '').trim().toLowerCase();
+  const savedMode = (saved.mode || '').trim().toLowerCase();
+  const mode =
+    savedMode && savedMode !== 'demo'
+      ? savedMode
+      : envMode === 'sandbox' || envMode === 'live'
+        ? envMode
+        : savedMode || 'demo';
+
+  const clientId = (saved.clientId || process.env.PAYPAL_CLIENT_ID || '').trim();
+  const clientSecret = (saved.clientSecret || process.env.PAYPAL_CLIENT_SECRET || '').trim();
+  const webhookId = (saved.webhookId || process.env.PAYPAL_WEBHOOK_ID || '').trim();
   const currency = (saved.currency || process.env.PAYPAL_CURRENCY || 'USD').toUpperCase();
   const enabled = saved.enabled !== undefined ? Boolean(saved.enabled) : true;
   const expressCheckoutEnabled =
     saved.expressCheckoutEnabled !== undefined ? Boolean(saved.expressCheckoutEnabled) : true;
-  const brandName = saved.brandName || 'StampsBox';
+  const brandName = (saved.brandName || storeSaved.storeName || 'AutoTransPro').trim();
 
   const isConfigured = Boolean(clientId && clientSecret && (mode === 'sandbox' || mode === 'live'));
 
@@ -128,37 +138,54 @@ export async function createPayPalOrder(cfg, order) {
   const items = JSON.parse(order.items_json || '[]');
   const currency = cfg.currency || 'USD';
 
-  const itemTotal = Number(order.subtotal).toFixed(2);
-  const shippingTotal = Number(order.shipping_fee).toFixed(2);
-  const discountTotal = Number(order.discount_amount || 0).toFixed(2);
-  const grandTotal = Number(order.total).toFixed(2);
+  const normalizedItems = items.map((item) => {
+    const unitCents = Math.max(0, Math.round(Number(item.unitPrice || 0) * 100));
+    const quantity = Math.max(1, Number(item.quantity || 1));
+    return {
+      name: `${item.title}${item.variantName ? ` (${item.variantName})` : ''}`.slice(0, 120),
+      unitCents,
+      quantity,
+      unit_amount: { currency_code: currency, value: (unitCents / 100).toFixed(2) },
+    };
+  });
+
+  const itemTotalCents = normalizedItems.reduce((sum, it) => sum + it.unitCents * it.quantity, 0);
+  const shippingCents = Math.max(0, Math.round(Number(order.shipping_fee || 0) * 100));
+  const discountCents = Math.max(0, Math.round(Number(order.discount_amount || 0) * 100));
+  const grandTotalCents = Math.max(1, itemTotalCents + shippingCents - discountCents);
+
+  const itemTotal = (itemTotalCents / 100).toFixed(2);
+  const shippingTotal = (shippingCents / 100).toFixed(2);
+  const discountTotal = (discountCents / 100).toFixed(2);
+  const grandTotal = (grandTotalCents / 100).toFixed(2);
 
   const payload = {
     intent: 'CAPTURE',
     purchase_units: [
       {
         reference_id: order.order_number,
-        description: `${cfg.brandName} Order ${order.order_number}`,
+        custom_id: order.order_number,
+        description: `${cfg.brandName} Order ${order.order_number}`.slice(0, 127),
         amount: {
           currency_code: currency,
           value: grandTotal,
           breakdown: {
             item_total: { currency_code: currency, value: itemTotal },
             shipping: { currency_code: currency, value: shippingTotal },
-            ...(Number(discountTotal) > 0
+            ...(discountCents > 0
               ? { discount: { currency_code: currency, value: discountTotal } }
               : {}),
           },
         },
-        items: items.map((item) => ({
-          name: `${item.title}${item.variantName ? ` (${item.variantName})` : ''}`.slice(0, 120),
-          unit_amount: { currency_code: currency, value: Number(item.unitPrice).toFixed(2) },
-          quantity: String(item.quantity),
+        items: normalizedItems.map(({ name, unit_amount, quantity }) => ({
+          name,
+          unit_amount,
+          quantity: String(quantity),
         })),
       },
     ],
     application_context: {
-      brand_name: cfg.brandName,
+      brand_name: cfg.brandName.slice(0, 127),
       shipping_preference: 'NO_SHIPPING',
       user_action: 'PAY_NOW',
     },
@@ -175,7 +202,8 @@ export async function createPayPalOrder(cfg, order) {
 
   const data = await response.json();
   if (!response.ok || !data.id) {
-    throw new Error(data.message || 'PayPal create order failed');
+    const detailMsg = data.details?.[0]?.description || data.details?.[0]?.issue;
+    throw new Error(detailMsg ? `${data.message}: ${detailMsg}` : data.message || 'PayPal create order failed');
   }
 
   return {
@@ -206,8 +234,32 @@ export async function capturePayPalOrder(cfg, paypalOrderId) {
   });
 
   const data = await response.json();
+
+  if (!response.ok && data.details?.[0]?.issue === 'ORDER_ALREADY_CAPTURED') {
+    const checkResp = await fetch(`${baseUrl}/v2/checkout/orders/${encodeURIComponent(paypalOrderId)}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    const existing = await checkResp.json();
+    const existingCaptureId =
+      existing.purchase_units?.[0]?.payments?.captures?.[0]?.id || `CAP-${paypalOrderId}`;
+    if (checkResp.ok && existing.status === 'COMPLETED') {
+      return {
+        mode: cfg.mode,
+        paypalOrderId: existing.id || paypalOrderId,
+        captureId: existingCaptureId,
+        status: 'COMPLETED',
+        raw: existing,
+      };
+    }
+  }
+
   if (!response.ok || data.status !== 'COMPLETED') {
-    throw new Error(data.message || `PayPal capture failed (status: ${data.status || response.status})`);
+    const detailMsg = data.details?.[0]?.description || data.details?.[0]?.issue;
+    throw new Error(
+      detailMsg
+        ? `${data.message || 'PayPal capture failed'}: ${detailMsg}`
+        : data.message || `PayPal capture failed (status: ${data.status || response.status})`
+    );
   }
 
   const captureId =
@@ -220,4 +272,50 @@ export async function capturePayPalOrder(cfg, paypalOrderId) {
     status: data.status,
     raw: data,
   };
+}
+
+export async function verifyPayPalWebhookSignature(cfg, headers, webhookEvent) {
+  if (!cfg.isConfigured) {
+    return { verified: false, reason: 'PayPal is not configured in sandbox/live mode.' };
+  }
+  if (!cfg.webhookId) {
+    return { verified: false, reason: 'PayPal Webhook ID is not configured.' };
+  }
+
+  const transmissionId = headers['paypal-transmission-id'];
+  const transmissionTime = headers['paypal-transmission-time'];
+  const certUrl = headers['paypal-cert-url'];
+  const authAlgo = headers['paypal-auth-algo'];
+  const transmissionSig = headers['paypal-transmission-sig'];
+
+  if (!transmissionId || !transmissionTime || !certUrl || !authAlgo || !transmissionSig) {
+    return { verified: false, reason: 'Missing required PayPal signature headers.' };
+  }
+
+  const { accessToken, baseUrl } = await getAccessToken(cfg);
+  const response = await fetch(`${baseUrl}/v1/notifications/verify-webhook-signature`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      auth_algo: authAlgo,
+      cert_url: certUrl,
+      transmission_id: transmissionId,
+      transmission_sig: transmissionSig,
+      transmission_time: transmissionTime,
+      webhook_id: cfg.webhookId,
+      webhook_event: webhookEvent,
+    }),
+  });
+
+  const data = await response.json();
+  if (!response.ok || data.verification_status !== 'SUCCESS') {
+    return {
+      verified: false,
+      reason: `PayPal signature verification failed (${data.verification_status || response.status})`,
+    };
+  }
+  return { verified: true };
 }

@@ -6,6 +6,7 @@ import {
   getPublicPayPalConfig,
   createPayPalOrder,
   capturePayPalOrder,
+  verifyPayPalWebhookSignature,
 } from '../paypal.js';
 
 export const publicRouter = express.Router();
@@ -521,6 +522,50 @@ publicRouter.post('/payments/paypal/create-order', async (req, res) => {
   }
 });
 
+function finalizePaidOrder(order, { paypalOrderId, captureId, mode }) {
+  const res = db
+    .prepare(
+      `UPDATE orders
+       SET payment_status = 'paid',
+           status = CASE WHEN status = 'pending' THEN 'paid' ELSE status END,
+           paypal_order_id = ?,
+           paypal_capture_id = ?,
+           paypal_mode = ?,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = ? AND payment_status != 'paid'`
+    )
+    .run(paypalOrderId, captureId, mode, order.id);
+
+  if (res.changes === 0) return false;
+
+  // Decrement variant stock & increment sales_count once per order
+  const items = JSON.parse(order.items_json || '[]');
+  for (const item of items) {
+    const prod = toPlain(
+      db.prepare('SELECT id, variants_json, sales_count FROM products WHERE id = ?').get(item.productId)
+    );
+    if (prod) {
+      const variants = JSON.parse(prod.variants_json || '[]');
+      const updatedVariants = variants.map((v) => {
+        if (v.id === item.variantId || v.name === item.variantName) {
+          return { ...v, stock: Math.max(0, Number(v.stock || 0) - Number(item.quantity || 1)) };
+        }
+        return v;
+      });
+      db.prepare('UPDATE products SET variants_json = ?, sales_count = sales_count + ? WHERE id = ?').run(
+        JSON.stringify(updatedVariants),
+        Number(item.quantity || 1),
+        prod.id
+      );
+    }
+  }
+
+  if (order.coupon_code) {
+    db.prepare('UPDATE coupons SET used_count = used_count + 1 WHERE UPPER(code) = UPPER(?)').run(order.coupon_code);
+  }
+  return true;
+}
+
 // PayPal Step 2: Capture PayPal Order & finalize store order
 publicRouter.post('/payments/paypal/capture-order', async (req, res) => {
   try {
@@ -545,44 +590,22 @@ publicRouter.post('/payments/paypal/capture-order', async (req, res) => {
       });
     }
 
+    if (order.paypal_order_id && paypalOrderId && order.paypal_order_id !== paypalOrderId) {
+      return res.status(400).json({ error: 'PayPal order ID does not match this store order.' });
+    }
+
     const cfg = getPayPalConfig(db);
     const targetPayPalId = paypalOrderId || order.paypal_order_id;
+    if (!targetPayPalId) {
+      return res.status(400).json({ error: 'Missing PayPal order ID.' });
+    }
+
     const capture = await capturePayPalOrder(cfg, targetPayPalId);
-
-    db.prepare(
-      `UPDATE orders
-       SET payment_status = 'paid',
-           status = 'paid',
-           paypal_order_id = ?,
-           paypal_capture_id = ?,
-           paypal_mode = ?,
-           updated_at = CURRENT_TIMESTAMP
-       WHERE id = ?`
-    ).run(capture.paypalOrderId, capture.captureId, capture.mode, order.id);
-
-    // Decrement variant stock & increment sales_count
-    const items = JSON.parse(order.items_json || '[]');
-    for (const item of items) {
-      const prod = toPlain(db.prepare('SELECT id, variants_json, sales_count FROM products WHERE id = ?').get(item.productId));
-      if (prod) {
-        const variants = JSON.parse(prod.variants_json || '[]');
-        const updatedVariants = variants.map((v) => {
-          if (v.id === item.variantId || v.name === item.variantName) {
-            return { ...v, stock: Math.max(0, Number(v.stock || 0) - Number(item.quantity || 1)) };
-          }
-          return v;
-        });
-        db.prepare('UPDATE products SET variants_json = ?, sales_count = sales_count + ? WHERE id = ?').run(
-          JSON.stringify(updatedVariants),
-          Number(item.quantity || 1),
-          prod.id
-        );
-      }
-    }
-
-    if (order.coupon_code) {
-      db.prepare('UPDATE coupons SET used_count = used_count + 1 WHERE UPPER(code) = UPPER(?)').run(order.coupon_code);
-    }
+    finalizePaidOrder(order, {
+      paypalOrderId: capture.paypalOrderId,
+      captureId: capture.captureId,
+      mode: capture.mode,
+    });
 
     res.json({
       orderNumber: order.order_number,
@@ -597,24 +620,39 @@ publicRouter.post('/payments/paypal/capture-order', async (req, res) => {
   }
 });
 
-// Reserved PayPal Webhook endpoint (ready for PAYMENT.CAPTURE.COMPLETED / REFUNDED events)
-publicRouter.post('/payments/paypal/webhook', (req, res) => {
-  const event = req.body || {};
-  const eventType = event.event_type || '';
-  const resource = event.resource || {};
+// Verified PayPal Webhook endpoint (handles PAYMENT.CAPTURE.COMPLETED / REFUNDED events)
+publicRouter.post('/payments/paypal/webhook', async (req, res) => {
+  try {
+    const event = req.body || {};
+    const cfg = getPayPalConfig(db);
+    const check = await verifyPayPalWebhookSignature(cfg, req.headers, event);
+    if (!check.verified) {
+      return res.status(401).json({ error: check.reason || 'Invalid PayPal webhook signature' });
+    }
 
-  if (eventType === 'PAYMENT.CAPTURE.COMPLETED' && resource.supplementary_data?.related_ids?.order_id) {
-    const ppOrderId = resource.supplementary_data.related_ids.order_id;
-    db.prepare(
-      `UPDATE orders SET payment_status = 'paid', status = CASE WHEN status = 'pending' THEN 'paid' ELSE status END, paypal_capture_id = ?, updated_at = CURRENT_TIMESTAMP WHERE paypal_order_id = ?`
-    ).run(resource.id || '', ppOrderId);
-  } else if (eventType === 'PAYMENT.CAPTURE.REFUNDED' && resource.id) {
-    db.prepare(
-      `UPDATE orders SET payment_status = 'refunded', status = 'refunded', updated_at = CURRENT_TIMESTAMP WHERE paypal_capture_id = ?`
-    ).run(resource.id);
+    const eventType = event.event_type || '';
+    const resource = event.resource || {};
+
+    if (eventType === 'PAYMENT.CAPTURE.COMPLETED' && resource.supplementary_data?.related_ids?.order_id) {
+      const ppOrderId = resource.supplementary_data.related_ids.order_id;
+      const order = toPlain(db.prepare('SELECT * FROM orders WHERE paypal_order_id = ?').get(ppOrderId));
+      if (order) {
+        finalizePaidOrder(order, {
+          paypalOrderId: ppOrderId,
+          captureId: resource.id || '',
+          mode: cfg.effectiveMode,
+        });
+      }
+    } else if (eventType === 'PAYMENT.CAPTURE.REFUNDED' && resource.id) {
+      db.prepare(
+        `UPDATE orders SET payment_status = 'refunded', status = 'refunded', updated_at = CURRENT_TIMESTAMP WHERE paypal_capture_id = ?`
+      ).run(resource.id);
+    }
+
+    res.status(200).json({ received: true, eventType });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Webhook processing error' });
   }
-
-  res.status(200).json({ received: true, eventType });
 });
 
 // Track order by order number + email

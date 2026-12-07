@@ -73,26 +73,47 @@ export function CheckoutPage() {
     shippingMethod === 'express' ? expressFee : afterDiscount >= threshold ? 0 : standardFee;
   const grandTotal = Number((afterDiscount + shippingFee).toFixed(2));
 
+  // Keep latest checkout state in ref so PayPal Smart Buttons do not unmount on every keystroke
+  const checkoutStateRef = useRef({ form, shippingMethod, appliedCoupon, cart, grandTotal });
+  useEffect(() => {
+    checkoutStateRef.current = { form, shippingMethod, appliedCoupon, cart, grandTotal };
+  }, [form, shippingMethod, appliedCoupon, cart, grandTotal]);
+
   // Automatically load official PayPal JS SDK when real credentials are configured in Admin
   useEffect(() => {
-    if (!paypal?.isConfigured || !paypal.clientId) return;
-    const scriptId = 'paypal-sdk-script';
-    if (document.getElementById(scriptId)) {
-      if (window.paypal) setSdkReady(true);
+    if (!paypal?.isConfigured || !paypal.clientId) {
+      setSdkReady(false);
       return;
+    }
+    const scriptId = 'paypal-sdk-script';
+    const expectedSrc = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(
+      paypal.clientId
+    )}&currency=${encodeURIComponent(paypal.currency || 'USD')}&intent=capture`;
+    const existing = document.getElementById(scriptId) as HTMLScriptElement | null;
+    if (existing) {
+      if (existing.src === expectedSrc && window.paypal) {
+        setSdkReady(true);
+        return;
+      }
+      existing.remove();
+      setSdkReady(false);
     }
     const script = document.createElement('script');
     script.id = scriptId;
-    script.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(
-      paypal.clientId
-    )}&currency=${encodeURIComponent(paypal.currency || 'USD')}&intent=capture`;
+    script.src = expectedSrc;
     script.async = true;
     script.onload = () => setSdkReady(true);
+    script.onerror = () => setCheckoutError('Failed to load PayPal SDK. Please check your network or Client ID.');
     document.body.appendChild(script);
   }, [paypal?.isConfigured, paypal?.clientId, paypal?.currency]);
 
-  const validateAddress = () => {
-    if (!form.customerName.trim() || !form.customerEmail.trim() || !form.line1.trim() || !form.city.trim()) {
+  const validateAddress = (currentForm = form) => {
+    if (
+      !currentForm.customerName.trim() ||
+      !currentForm.customerEmail.trim() ||
+      !currentForm.line1.trim() ||
+      !currentForm.city.trim()
+    ) {
       setCheckoutError('Please complete your Name, Email, Street Address, and City before paying.');
       return false;
     }
@@ -100,80 +121,93 @@ export function CheckoutPage() {
     return true;
   };
 
-  const createStoreOrder = async () => {
+  const createStoreOrder = async (state = { form, shippingMethod, appliedCoupon, cart }) => {
     const res = await apiRequest<{ order: { orderNumber: string; total: number } }>('/api/orders', {
       method: 'POST',
       body: JSON.stringify({
-        customerName: form.customerName,
-        customerEmail: form.customerEmail,
-        customerPhone: form.customerPhone,
+        customerName: state.form.customerName,
+        customerEmail: state.form.customerEmail,
+        customerPhone: state.form.customerPhone,
         shippingAddress: {
-          line1: form.line1,
-          line2: form.line2,
-          city: form.city,
-          state: form.state,
-          postalCode: form.postalCode,
-          country: form.country,
+          line1: state.form.line1,
+          line2: state.form.line2,
+          city: state.form.city,
+          state: state.form.state,
+          postalCode: state.form.postalCode,
+          country: state.form.country,
         },
-        shippingMethod,
-        items: cart.map((i) => ({
+        shippingMethod: state.shippingMethod,
+        items: state.cart.map((i) => ({
           productId: i.productId,
           variantId: i.variantId,
           variantName: i.variantName,
           quantity: i.quantity,
         })),
-        couponCode: appliedCoupon?.code || '',
-        notes: form.notes,
+        couponCode: state.appliedCoupon?.code || '',
+        notes: state.form.notes,
       }),
     });
     return res.order;
   };
 
-  // Mount live PayPal Smart Payment Buttons if real credentials are configured
+  // Mount live PayPal Smart Payment Buttons once SDK is ready (stable across form edits)
   useEffect(() => {
     if (!sdkReady || !paypal?.isConfigured || !paypalContainerRef.current || !window.paypal) return;
-    paypalContainerRef.current.innerHTML = '';
+    const container = paypalContainerRef.current;
+    container.innerHTML = '';
     let activeOrderNumber = '';
 
-    window.paypal
-      .Buttons({
-        style: { layout: 'vertical', color: 'gold', shape: 'pill', label: 'paypal' },
-        createOrder: async () => {
-          if (!validateAddress()) {
-            throw new Error('Please fill in all required shipping fields.');
-          }
-          const created = await createStoreOrder();
-          activeOrderNumber = created.orderNumber;
-          const pp = await apiRequest<{ paypalOrderId: string }>('/api/payments/paypal/create-order', {
-            method: 'POST',
-            body: JSON.stringify({ orderNumber: created.orderNumber }),
-          });
-          return pp.paypalOrderId;
-        },
-        onApprove: async (data: any) => {
-          const cap = await apiRequest<any>('/api/payments/paypal/capture-order', {
-            method: 'POST',
-            body: JSON.stringify({
-              orderNumber: activeOrderNumber,
-              paypalOrderId: data.orderID,
-            }),
-          });
-          setCompletedOrder({
-            orderNumber: cap.orderNumber,
-            paypalOrderId: cap.paypalOrderId,
-            paypalCaptureId: cap.paypalCaptureId,
-            mode: cap.mode,
-            total: grandTotal,
-            email: form.customerEmail,
-          });
-          clearCart();
-        },
-        onError: (err: any) => {
-          setCheckoutError(err?.message || 'PayPal checkout encountered an error.');
-        },
-      })
-      .render(paypalContainerRef.current);
-  }, [sdkReady, paypal?.isConfigured, form, shippingMethod, appliedCoupon, cart]);
+    const buttons = window.paypal.Buttons({
+      style: { layout: 'vertical', color: 'gold', shape: 'pill', label: 'paypal' },
+      createOrder: async () => {
+        const latest = checkoutStateRef.current;
+        if (!validateAddress(latest.form)) {
+          throw new Error('Please fill in all required shipping fields.');
+        }
+        const created = await createStoreOrder(latest);
+        activeOrderNumber = created.orderNumber;
+        const pp = await apiRequest<{ paypalOrderId: string }>('/api/payments/paypal/create-order', {
+          method: 'POST',
+          body: JSON.stringify({ orderNumber: created.orderNumber }),
+        });
+        return pp.paypalOrderId;
+      },
+      onApprove: async (data: any) => {
+        const latest = checkoutStateRef.current;
+        const cap = await apiRequest<any>('/api/payments/paypal/capture-order', {
+          method: 'POST',
+          body: JSON.stringify({
+            orderNumber: activeOrderNumber,
+            paypalOrderId: data.orderID,
+          }),
+        });
+        setCompletedOrder({
+          orderNumber: cap.orderNumber,
+          paypalOrderId: cap.paypalOrderId,
+          paypalCaptureId: cap.paypalCaptureId,
+          mode: cap.mode,
+          total: latest.grandTotal,
+          email: latest.form.customerEmail,
+        });
+        clearCart();
+      },
+      onCancel: () => {
+        setCheckoutError('PayPal checkout was canceled. Your cart is still saved.');
+      },
+      onError: (err: any) => {
+        setCheckoutError(err?.message || 'PayPal checkout encountered an error.');
+      },
+    });
+
+    buttons.render(container);
+    return () => {
+      try {
+        buttons.close?.();
+      } catch {
+        // ignore close errors during unmount
+      }
+    };
+  }, [sdkReady, paypal?.isConfigured, paypal?.clientId, paypal?.currency]);
 
   const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
