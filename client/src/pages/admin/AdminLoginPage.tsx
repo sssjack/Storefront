@@ -6,8 +6,8 @@ import { BrandLogo } from '../../components/store/BrandLogo';
 
 export function AdminLoginPage() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('admin@stampsbox.local');
-  const [password, setPassword] = useState('admin123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -82,11 +82,6 @@ export function AdminLoginPage() {
             <span>{loading ? '正在登录...' : '登录后台'}</span>
           </button>
         </form>
-
-        <div className="mt-5 p-3 rounded-[8px] bg-[#f8fafc] border border-[#e2e8f0] text-[12px] text-[#475569]">
-          <p className="font-semibold text-[#17263b]">默认测试账号：</p>
-          <p className="mt-0.5 font-mono">admin@stampsbox.local / admin123</p>
-        </div>
 
         <div className="mt-5 text-center">
           <a

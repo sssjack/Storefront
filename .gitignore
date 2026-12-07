@@ -12,6 +12,8 @@ dist/
 server/.env
 .env
 .env.local
+ADMIN_CREDENTIALS.local.md
+*.local.md
 
 # Local runtime SQLite database (auto-created & seeded on first run)
 server/data/*.db
