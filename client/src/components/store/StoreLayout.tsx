@@ -16,6 +16,7 @@ import {
 import { useStore } from '../../context/StoreContext';
 import { apiRequest } from '../../lib/api';
 import { BrandLogo, PaymentBadges } from './BrandLogo';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { CartDrawer } from './CartDrawer';
 import { SearchModal } from './SearchModal';
 import { QuickViewModal } from './QuickViewModal';
@@ -257,6 +258,8 @@ export function StoreLayout() {
                 </span>
               )}
             </button>
+
+            <LanguageSwitcher />
           </div>
         </div>
 

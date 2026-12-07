@@ -121,3 +121,20 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #f5b800;
 }
+
+/* Hide default Google Translate top toolbar & tooltip while keeping seamless page translation */
+body {
+  top: 0 !important;
+}
+.goog-te-banner-frame,
+.goog-te-balloon-frame,
+iframe.skiptranslate,
+.VIpgJd-ZVi9od-ORHb-OEVmcd,
+.VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
+#goog-gt-tt {
+  display: none !important;
+}
+font[style] {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
