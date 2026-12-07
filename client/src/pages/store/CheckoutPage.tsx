@@ -158,7 +158,7 @@ export function CheckoutPage() {
     let activeOrderNumber = '';
 
     const buttons = window.paypal.Buttons({
-      style: { layout: 'vertical', color: 'gold', shape: 'pill', label: 'paypal' },
+      style: { layout: 'vertical', color: 'gold', shape: 'rect', label: 'paypal', height: 46 },
       createOrder: async () => {
         const latest = checkoutStateRef.current;
         if (!validateAddress(latest.form)) {
@@ -599,7 +599,7 @@ export function CheckoutPage() {
                 <p className="text-[13px] text-[#94a3b8] mb-4">
                   Complete your purchase securely with your PayPal balance or Debit/Credit Card.
                 </p>
-                <div className="bg-[#f8fafc] rounded-[10px] p-4 border border-[#e2e8f0]">
+                <div className="bg-[#1b2230] rounded-[10px] p-4 border border-[#2d3748]">
                   <div ref={paypalContainerRef} className="min-h-[52px]" />
                 </div>
               </div>
