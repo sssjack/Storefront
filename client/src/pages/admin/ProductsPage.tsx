@@ -10,6 +10,8 @@ import {
   CheckCircle2,
   EyeOff,
   FileEdit,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
 import { useStore } from '../../context/StoreContext';
@@ -28,15 +30,29 @@ const EMPTY_PRODUCT = {
   shortDescription: '',
   description: '',
   issuanceInfo: '',
-  originInfo: 'Made in the USA',
+  originInfo: 'OEM Precision Grade',
   seoTitle: '',
   seoDescription: '',
   images: [] as string[],
   tags: [] as string[],
   variants: [
-    { id: 'v-1', name: 'Book of 20', sku: 'SB-NEW-20', price: 12.99, compareAtPrice: 15.99, stock: 100 },
+    { id: 'v-1', name: 'Standard', sku: 'ATP-NEW-01', price: 99.0, compareAtPrice: null, stock: 10 },
   ] as ProductVariant[],
 };
+
+function getPageNumbers(current: number, total: number): (number | 'ellipsis')[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages: (number | 'ellipsis')[] = [1];
+  if (current > 3) pages.push('ellipsis');
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  for (let i = start; i <= end; i++) pages.push(i);
+  if (current < total - 2) pages.push('ellipsis');
+  pages.push(total);
+  return pages;
+}
 
 export function ProductsPage() {
   const { refreshBootstrap } = useStore();
@@ -45,6 +61,10 @@ export function ProductsPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [catFilter, setCatFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -75,27 +95,50 @@ export function ProductsPage() {
     setTagInput('');
   };
 
-  const loadData = async () => {
+  const loadData = async (targetPage = page, targetPageSize = pageSize) => {
     setLoading(true);
     try {
       const qs = new URLSearchParams();
       if (search.trim()) qs.set('search', search.trim());
       if (statusFilter !== 'all') qs.set('status', statusFilter);
       if (catFilter !== 'all') qs.set('categoryId', catFilter);
+      qs.set('page', String(targetPage));
+      qs.set('pageSize', String(targetPageSize));
       const [pRes, cRes] = await Promise.all([
-        apiRequest<{ items: Product[] }>(`/api/admin/products?${qs.toString()}`, {}, true),
+        apiRequest<{
+          items: Product[];
+          total?: number;
+          page?: number;
+          pageSize?: number;
+          totalPages?: number;
+        }>(`/api/admin/products?${qs.toString()}`, {}, true),
         apiRequest<{ items: Category[] }>('/api/admin/categories', {}, true),
       ]);
-      setProducts(pRes.items);
-      setCategories(cRes.items);
+      setProducts(pRes.items || []);
+      setTotal(pRes.total ?? (pRes.items || []).length);
+      setTotalPages(pRes.totalPages ?? 1);
+      if (pRes.page && pRes.page !== page) {
+        setPage(pRes.page);
+      }
+      setCategories(cRes.items || []);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadData();
-  }, [statusFilter, catFilter]);
+    setSelectedIds([]);
+    loadData(page, pageSize);
+  }, [statusFilter, catFilter, page, pageSize]);
+
+  const handleSearchSubmit = () => {
+    setSelectedIds([]);
+    if (page !== 1) {
+      setPage(1);
+    } else {
+      loadData(1, pageSize);
+    }
+  };
 
   const openCreate = () => {
     setEditingId(null);
@@ -260,14 +303,17 @@ export function ProductsPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && loadData()}
-              placeholder="搜索商品标题、SKU..."
+              onKeyDown={(e) => e.key === 'Enter' && handleSearchSubmit()}
+              placeholder="搜索商品标题、SKU、标签..."
               className="w-full pl-9 pr-3 py-2 border border-[#dcdcdc] rounded-[6px] text-[13px] outline-none focus:border-[#17263b]"
             />
           </div>
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => {
+              setPage(1);
+              setStatusFilter(e.target.value);
+            }}
             className="border border-[#dcdcdc] rounded-[6px] px-3 py-2 text-[13px]"
           >
             <option value="all">全部状态</option>
@@ -277,7 +323,10 @@ export function ProductsPage() {
           </select>
           <select
             value={catFilter}
-            onChange={(e) => setCatFilter(e.target.value)}
+            onChange={(e) => {
+              setPage(1);
+              setCatFilter(e.target.value);
+            }}
             className="border border-[#dcdcdc] rounded-[6px] px-3 py-2 text-[13px]"
           >
             <option value="all">全部分类</option>
@@ -289,7 +338,7 @@ export function ProductsPage() {
           </select>
           <button
             type="button"
-            onClick={loadData}
+            onClick={handleSearchSubmit}
             className="px-3.5 py-2 rounded-[6px] bg-[#17263b] text-white text-[13px] font-medium cursor-pointer"
           >
             筛选
@@ -481,6 +530,81 @@ export function ProductsPage() {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Pagination Bar */}
+        <div className="px-4 py-3 border-t border-[#e5e7eb] bg-[#f8fafc] flex flex-wrap items-center justify-between gap-3 text-[13px] text-[#555]">
+          <div className="flex flex-wrap items-center gap-3">
+            <span>
+              共 <strong className="text-[#17263b]">{total}</strong> 个商品
+              {total > 0 && (
+                <>
+                  {' '}
+                  · 当前显示 第 <strong className="text-[#17263b]">{(page - 1) * pageSize + 1}</strong>–
+                  <strong className="text-[#17263b]">{Math.min(page * pageSize, total)}</strong> 条
+                </>
+              )}
+            </span>
+            <label className="inline-flex items-center gap-1.5 text-[12.5px] text-[#666]">
+              <span>每页</span>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPage(1);
+                  setPageSize(Number(e.target.value));
+                }}
+                className="border border-[#dcdcdc] bg-white rounded-[6px] px-2 py-1 text-[12.5px] text-[#17263b]"
+              >
+                <option value={20}>20 条</option>
+                <option value={50}>50 条</option>
+                <option value={100}>100 条</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              disabled={page <= 1 || loading}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="px-2.5 py-1.5 rounded-[6px] border border-[#dcdcdc] bg-white text-[#17263b] hover:bg-[#f1f5f9] disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>上一页</span>
+            </button>
+
+            {getPageNumbers(page, totalPages).map((item, idx) =>
+              item === 'ellipsis' ? (
+                <span key={`e-${idx}`} className="px-2 text-[#94a3b8]">
+                  …
+                </span>
+              ) : (
+                <button
+                  key={item}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => setPage(item)}
+                  className={`min-w-[32px] h-[32px] px-2 rounded-[6px] text-[12.5px] font-medium cursor-pointer transition-colors ${
+                    item === page
+                      ? 'bg-[#17263b] text-white border border-[#17263b]'
+                      : 'bg-white text-[#334155] border border-[#dcdcdc] hover:bg-[#f1f5f9]'
+                  }`}
+                >
+                  {item}
+                </button>
+              )
+            )}
+
+            <button
+              type="button"
+              disabled={page >= totalPages || loading}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="px-2.5 py-1.5 rounded-[6px] border border-[#dcdcdc] bg-white text-[#17263b] hover:bg-[#f1f5f9] disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer"
+            >
+              <span>下一页</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
 

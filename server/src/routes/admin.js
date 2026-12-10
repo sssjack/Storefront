@@ -233,7 +233,7 @@ function normalizeTags(raw) {
 }
 
 adminRouter.get('/products', (req, res) => {
-  const { search = '', status = 'all', categoryId = 'all' } = req.query;
+  const { search = '', status = 'all', categoryId = 'all', page = '1', pageSize = '20', limit } = req.query;
   const where = ['1=1'];
   const params = [];
 
@@ -251,16 +251,29 @@ adminRouter.get('/products', (req, res) => {
     params.push(q, q, q, q);
   }
 
+  const whereSql = where.join(' AND ');
+  const total = Number(
+    db.prepare(`SELECT COUNT(*) as c FROM products p WHERE ${whereSql}`).get(...params)?.c || 0
+  );
+
+  const rawPageSize = Number(limit ?? pageSize);
+  const safePageSize = Number.isFinite(rawPageSize) && rawPageSize > 0 ? Math.min(Math.floor(rawPageSize), 500) : 20;
+  const totalPages = Math.max(1, Math.ceil(total / safePageSize));
+  const rawPage = Number(page);
+  const safePage = Number.isFinite(rawPage) && rawPage > 0 ? Math.min(Math.floor(rawPage), totalPages) : 1;
+  const offset = (safePage - 1) * safePageSize;
+
   const rows = toPlainList(
     db
       .prepare(
         `SELECT p.*, c.name as category_name
          FROM products p
          LEFT JOIN categories c ON c.id = p.category_id
-         WHERE ${where.join(' AND ')}
-         ORDER BY p.sort_order ASC, p.id DESC`
+         WHERE ${whereSql}
+         ORDER BY p.sort_order ASC, p.id DESC
+         LIMIT ? OFFSET ?`
       )
-      .all(...params)
+      .all(...params, safePageSize, offset)
   );
 
   const items = rows.map((p) => ({
@@ -290,7 +303,13 @@ adminRouter.get('/products', (req, res) => {
     updatedAt: p.updated_at,
   }));
 
-  res.json({ items });
+  res.json({
+    items,
+    total,
+    page: safePage,
+    pageSize: safePageSize,
+    totalPages,
+  });
 });
 
 adminRouter.post('/products', (req, res) => {
