@@ -74,6 +74,8 @@ export function ProductsPage() {
   const [tagInput, setTagInput] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
+  const [uploadingDetailImg, setUploadingDetailImg] = useState(false);
+  const [descTab, setDescTab] = useState<'edit' | 'preview'>('edit');
 
   const addTagsFromRaw = (raw: string) => {
     const parts = raw
@@ -246,6 +248,34 @@ export function ProductsPage() {
       alert(err.message || '图片上传失败');
     } finally {
       setUploadingImg(false);
+    }
+  };
+
+  const handleDetailImageUpload = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setUploadingDetailImg(true);
+    try {
+      const snippets: string[] = [];
+      for (const file of Array.from(files)) {
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await apiRequest<{ url: string }>(
+          '/api/admin/media/upload',
+          { method: 'POST', body: fd },
+          true
+        );
+        snippets.push(`<p><img src="${res.url}" alt="${form.title || 'Product detail'}" /></p>`);
+      }
+      setForm((prev) => ({
+        ...prev,
+        description: prev.description
+          ? `${prev.description}\n${snippets.join('\n')}`
+          : snippets.join('\n'),
+      }));
+    } catch (err: any) {
+      alert(err.message || '详情图上传失败');
+    } finally {
+      setUploadingDetailImg(false);
     }
   };
 
@@ -924,13 +954,81 @@ export function ProductsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[12px] font-semibold text-[#444] mb-1">商品详情正文</label>
-                  <textarea
-                    rows={4}
-                    value={form.description}
-                    onChange={(e) => setForm({ ...form, description: e.target.value })}
-                    className="w-full border border-[#dcdcdc] rounded-[6px] px-3.5 py-2"
-                  />
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <label className="text-[12px] font-semibold text-[#444]">
+                      商品详情页正文（支持纯文本或 HTML 图文排版）
+                    </label>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="px-2.5 py-1 rounded-[6px] bg-[#f5f7fa] border border-[#dcdcdc] hover:border-[#17263b] text-[11.5px] font-semibold inline-flex items-center gap-1 cursor-pointer">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>{uploadingDetailImg ? '上传中...' : '插入详情图'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          className="hidden"
+                          onChange={(e) => handleDetailImageUpload(e.target.files)}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            description:
+                              (prev.description ? `${prev.description}\n` : '') +
+                              `<h3>Specifications</h3>\n<table><tbody>\n<tr><th>OEM Part Number</th><td>-</td></tr>\n<tr><th>Condition</th><td>New</td></tr>\n<tr><th>Fitment</th><td>Direct Replacement</td></tr>\n</tbody></table>`,
+                          }))
+                        }
+                        className="px-2.5 py-1 rounded-[6px] bg-[#f5f7fa] border border-[#dcdcdc] hover:border-[#17263b] text-[11.5px] font-semibold cursor-pointer"
+                      >
+                        + 插入参数表
+                      </button>
+                      <div className="inline-flex rounded-[6px] border border-[#dcdcdc] overflow-hidden text-[11.5px]">
+                        <button
+                          type="button"
+                          onClick={() => setDescTab('edit')}
+                          className={`px-2.5 py-1 cursor-pointer ${
+                            descTab === 'edit' ? 'bg-[#17263b] text-white' : 'bg-white text-[#555]'
+                          }`}
+                        >
+                          编辑
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDescTab('preview')}
+                          className={`px-2.5 py-1 cursor-pointer ${
+                            descTab === 'preview' ? 'bg-[#17263b] text-white' : 'bg-white text-[#555]'
+                          }`}
+                        >
+                          预览
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  {descTab === 'edit' ? (
+                    <textarea
+                      rows={8}
+                      value={form.description}
+                      onChange={(e) => setForm({ ...form, description: e.target.value })}
+                      placeholder="支持直接粘贴 HTML 图文详情，或点击上方「插入详情图」上传并插入高清详情大图..."
+                      className="w-full border border-[#dcdcdc] rounded-[6px] px-3.5 py-2 font-mono text-[12.5px]"
+                    />
+                  ) : (
+                    <div className="rounded-[8px] bg-[#0f131b] border border-[#2a3140] p-4 max-h-[380px] overflow-y-auto">
+                      <div
+                        className="rich-product-detail"
+                        dangerouslySetInnerHTML={{
+                          __html: /<[a-z][\s\S]*>/i.test(form.description)
+                            ? form.description.replace(/<script[\s\S]*?<\/script>/gi, '')
+                            : form.description
+                                .split('\n\n')
+                                .map((p) => `<p>${p.replace(/\n/g, '<br/>')}</p>`)
+                                .join(''),
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <input

@@ -23,6 +23,20 @@ import { PaymentBadges } from '../../components/store/BrandLogo';
 import { WhatsAppIcon, buildWhatsAppUrl } from '../../components/store/WhatsAppButton';
 import type { Product } from '../../types';
 
+function isHtmlContent(text: string): boolean {
+  return /<(p|div|h[1-6]|ul|ol|li|table|img|br|section|article|strong|b)\b[^>]*>/i.test(text);
+}
+
+function sanitizeDetailHtml(raw: string): string {
+  return raw
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<(iframe|object|embed|form|input|button)[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(iframe|object|embed|input)[^>]*\/?>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/(href|src)\s*=\s*(['"])\s*javascript:[^'"]*\2/gi, '$1="#"');
+}
+
 export function ProductDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -550,9 +564,20 @@ export function ProductDetailPage() {
         <div className="py-7 max-w-4xl text-[14.5px] text-[#cbd5e1] leading-[1.85] space-y-4">
           {activeTab === 'description' ? (
             <>
-              {(product.description || product.shortDescription).split('\n\n').map((para, i) => (
-                <p key={i}>{para}</p>
-              ))}
+              {isHtmlContent(product.description || '') ? (
+                <div
+                  className="rich-product-detail"
+                  dangerouslySetInnerHTML={{
+                    __html: sanitizeDetailHtml(product.description || ''),
+                  }}
+                />
+              ) : (
+                (product.description || product.shortDescription).split('\n\n').map((para, i) => (
+                  <p key={i} className="whitespace-pre-line">
+                    {para}
+                  </p>
+                ))
+              )}
               {(product.issuanceInfo || product.originInfo || displaySku) && (
                 <div className="pt-4 mt-4 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13.5px]">
                   {displaySku && (
