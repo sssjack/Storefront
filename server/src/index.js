@@ -81,10 +81,12 @@ if (fs.existsSync(clientDist)) {
     '/assets',
     express.static(path.join(clientDist, 'assets'), { maxAge: '1y', immutable: true })
   );
-  app.use(express.static(clientDist, { maxAge: '1h' }));
+  app.use(express.static(clientDist, { maxAge: '1h', index: false }));
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) return next();
-    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
     res.sendFile(path.join(clientDist, 'index.html'));
   });
 }

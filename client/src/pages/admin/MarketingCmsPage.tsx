@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Tag, FileText, HelpCircle, Mail, Users, Plus, Trash2, Check, Download } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
+import { RichHtmlEditor } from '../../components/admin/RichHtmlEditor';
 
 type Tab = 'coupons' | 'articles' | 'faqs' | 'inquiries' | 'subscribers';
 
@@ -239,13 +240,13 @@ export function MarketingCmsPage() {
               onChange={(e) => setNewArticle({ ...newArticle, excerpt: e.target.value })}
               className="w-full border border-[#dcdcdc] rounded-[6px] px-3 py-2"
             />
-            <textarea
-              rows={5}
-              required
-              placeholder="正文内容（空行分段）"
+            <RichHtmlEditor
+              label="正文内容（支持 HTML 格式 / 实时预览 / 上传插图）"
               value={newArticle.content}
-              onChange={(e) => setNewArticle({ ...newArticle, content: e.target.value })}
-              className="w-full border border-[#dcdcdc] rounded-[6px] px-3 py-2"
+              onChange={(next) => setNewArticle({ ...newArticle, content: next })}
+              altFallback={newArticle.title || 'Article image'}
+              rows={7}
+              required
             />
             <button
               type="submit"

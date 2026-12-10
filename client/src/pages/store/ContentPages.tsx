@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowUpRight, ChevronDown, Mail, MapPin, Phone } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
+import { isHtmlContent, sanitizeRichHtml } from '../../lib/html';
 import { useStore } from '../../context/StoreContext';
 import {
   WhatsAppIcon,
@@ -111,11 +112,18 @@ export function ArticleDetailPage() {
           className="w-full aspect-[16/9] object-cover rounded-[12px] my-7 border border-white/10"
         />
       )}
-      <div className="space-y-5 text-[15.5px] text-[#cbd5e1] leading-[1.9]">
-        {article.content.split('\n\n').map((p, idx) => (
-          <p key={idx}>{p}</p>
-        ))}
-      </div>
+      {isHtmlContent(article.content || '') ? (
+        <div
+          className="rich-product-detail"
+          dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(article.content || '') }}
+        />
+      ) : (
+        <div className="space-y-5 text-[15.5px] text-[#cbd5e1] leading-[1.9]">
+          {article.content.split('\n\n').map((p, idx) => (
+            <p key={idx}>{p}</p>
+          ))}
+        </div>
+      )}
     </article>
   );
 }
@@ -256,30 +264,37 @@ export function CustomPageView({ defaultSlug }: { defaultSlug?: string }) {
         />
       )}
 
-      <div className="space-y-4 text-[15px] text-[#cbd5e1] leading-[1.9] pt-2">
-        {blocks.map((block, idx) => {
-          const trimmed = block.trim();
-          if (trimmed.startsWith('## ')) {
+      {isHtmlContent(page.content || '') ? (
+        <div
+          className="rich-product-detail pt-2"
+          dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(page.content || '') }}
+        />
+      ) : (
+        <div className="space-y-4 text-[15px] text-[#cbd5e1] leading-[1.9] pt-2">
+          {blocks.map((block, idx) => {
+            const trimmed = block.trim();
+            if (trimmed.startsWith('## ')) {
+              return (
+                <h2 key={idx} className="font-tech text-[20px] font-bold text-[#f5b800] pt-3">
+                  {trimmed.slice(3)}
+                </h2>
+              );
+            }
+            if (trimmed.startsWith('### ')) {
+              return (
+                <h3 key={idx} className="font-tech text-[17px] font-semibold text-white pt-2">
+                  {trimmed.slice(4)}
+                </h3>
+              );
+            }
             return (
-              <h2 key={idx} className="font-tech text-[20px] font-bold text-[#f5b800] pt-3">
-                {trimmed.slice(3)}
-              </h2>
+              <p key={idx} className="whitespace-pre-line">
+                {trimmed}
+              </p>
             );
-          }
-          if (trimmed.startsWith('### ')) {
-            return (
-              <h3 key={idx} className="font-tech text-[17px] font-semibold text-white pt-2">
-                {trimmed.slice(4)}
-              </h3>
-            );
-          }
-          return (
-            <p key={idx} className="whitespace-pre-line">
-              {trimmed}
-            </p>
-          );
-        })}
-      </div>
+          })}
+        </div>
+      )}
 
       {page.ctaText && (
         <div className="pt-5 text-center">

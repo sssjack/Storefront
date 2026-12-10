@@ -17,25 +17,12 @@ import {
   Tag,
 } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
+import { isHtmlContent, sanitizeRichHtml } from '../../lib/html';
 import { useStore } from '../../context/StoreContext';
 import { ProductCard } from '../../components/store/ProductCard';
 import { PaymentBadges } from '../../components/store/BrandLogo';
 import { WhatsAppIcon, buildWhatsAppUrl } from '../../components/store/WhatsAppButton';
 import type { Product } from '../../types';
-
-function isHtmlContent(text: string): boolean {
-  return /<(p|div|h[1-6]|ul|ol|li|table|img|br|section|article|strong|b)\b[^>]*>/i.test(text);
-}
-
-function sanitizeDetailHtml(raw: string): string {
-  return raw
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/<style[\s\S]*?<\/style>/gi, '')
-    .replace(/<(iframe|object|embed|form|input|button)[^>]*>[\s\S]*?<\/\1>/gi, '')
-    .replace(/<(iframe|object|embed|input)[^>]*\/?>/gi, '')
-    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/(href|src)\s*=\s*(['"])\s*javascript:[^'"]*\2/gi, '$1="#"');
-}
 
 export function ProductDetailPage() {
   const { slug } = useParams();
@@ -568,7 +555,7 @@ export function ProductDetailPage() {
                 <div
                   className="rich-product-detail"
                   dangerouslySetInnerHTML={{
-                    __html: sanitizeDetailHtml(product.description || ''),
+                    __html: sanitizeRichHtml(product.description || ''),
                   }}
                 />
               ) : (

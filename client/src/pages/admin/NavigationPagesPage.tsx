@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
 import { useStore } from '../../context/StoreContext';
+import { RichHtmlEditor } from '../../components/admin/RichHtmlEditor';
 import type { NavItem, CustomPage, StoreSettings, Category } from '../../types';
 
 function SortableNavRow({
@@ -632,18 +633,14 @@ export function NavigationPagesPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[12px] font-semibold text-[#444] mb-1">
-                  正文内容（支持用 <code>## 小标题</code> 写分节标题，空行自动分段）
-                </label>
-                <textarea
-                  rows={9}
-                  required
-                  value={pageForm.content}
-                  onChange={(e) => setPageForm({ ...pageForm, content: e.target.value })}
-                  className="w-full border border-[#dcdcdc] rounded-[6px] px-3.5 py-2.5 leading-relaxed"
-                />
-              </div>
+              <RichHtmlEditor
+                label="页面正文内容（支持 HTML 格式、分栏预览、上传插图，也兼容 ## 小标题纯文本）"
+                value={pageForm.content}
+                onChange={(next) => setPageForm({ ...pageForm, content: next })}
+                altFallback={pageForm.title || 'Page image'}
+                rows={10}
+                required
+              />
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
